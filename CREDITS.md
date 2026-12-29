@@ -1,10 +1,16 @@
-# Horizon Real Time · Film, image and music credits
+# Horizon Launch · Film, image and music credits
 
 Keep this file with the preview stills and tour. In the app, choose **Look out → YouTube & credits** for the sources.
 
 ## Normal speed recordings
 
-The four new recordings are silent H.264 excerpts transcoded at 24 frames per second with their original timing. The normal speed group plays them at 1×, with a hard restart at the end. The camera moves and edits come from the source footage. No additional time compression, ping-pong motion or looping within a recording was applied. A dome projection adjusts framing, colour and exposure. The image cards and screen captures show excerpts from these sources. No agency or creator endorsement is implied.
+The five long recordings are silent H.264 excerpts transcoded at 24 frames per second for the city and ISS views and 30 frames per second for Falcon Heavy, with their original timing. The normal speed group plays them at 1×, with a hard restart at the end. The camera moves and edits come from the source footage. No additional time compression, ping-pong motion or looping within a recording was applied. A dome projection adjusts framing, colour and exposure. The image cards and screen captures show excerpts from these sources. No agency or creator endorsement is implied.
+
+### SpaceX Falcon Heavy · GOES-U
+
+[NASA camera reel](https://images.nasa.gov/details/KSC-20240625-MH-AJN01-0001-GOES_U_Isolated_Launch_and_Landing_Views-M7629.mov) · [NASA Kennedy’s separate YouTube edit](https://www.youtube.com/watch?v=KvhJd23TNAI) · [Mission record](https://science.nasa.gov/blogs/goes/2024/06/25/liftoff-nasa-noaa-launch-goes-u-weather-satellite-mission/) · [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+
+GOES-U Isolated Launch and Landing Views, NASA/Chris Chamberland, Kennedy Space Center, 25 June 2024. Falcon Heavy launches NOAA’s weather satellite from Launch Complex 39A in Florida. This 2:54 tracking shot from the Vehicle Assembly Building roof covers approximately 04:33–07:27 of the NASA archive reel. The 4K source was trimmed, stripped of sound and resized to 1080p at the source playback speed. The camera follows the climb. The vehicle becomes faint at altitude. The room uses a narrower projection and extends the edges. Look out centres the camera feed. The YouTube release covers the same launch with different editing.
 
 ### Charlotte · Hallum Creative
 

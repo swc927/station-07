@@ -1,3 +1,4 @@
+import {recordings,firstFilm,localView,launchView} from './recordings.js'
 import * as T from 'three'
 import {mesh} from './kit.js'
 
@@ -5,13 +6,7 @@ import {mesh} from './kit.js'
 // Space views use a single recording, with time of day affecting the interior only.
 const tracks=[['hk-night','hk-day'],['ny-night','ny-day'],['iss'],['orion']]
 // Vertical framing and light compensation are calibrated from the window camera.
-const films=[
- {name:'charlotte',subject:0,day:0,bias:-.084,gain:1},
- {name:'manhattan',subject:1,day:1,bias:.088,gain:.80},
- {name:'earth',subject:2,day:0,bias:.119,gain:.42},
- {name:'helene',subject:2,day:0,bias:-.135,gain:.91},
- {name:'local',subject:0,day:1,bias:.02,gain:1}
-]
+const films=[...recordings,{name:'local',subject:0,day:1,bias:.02,gain:1}]
 function makeClip(name,manual,failed,blob,offset=0){
  if(!blob){
   const b64=parent.recording(name)
@@ -50,7 +45,7 @@ export function movies(parentGroup,manual){
  let current=-1,clips=[],held=[],rate=1,paused=false,problem=null
  let request,file
  const offsets=manual?{}:(parent.filmOffsets??={})
- const u={gain:{value:1},heightBias:{value:0},aspect:{value:16/9},night:{value:null},morning:{value:null},day:{value:0},subject:{value:0}}
+ const u={azimuth:{value:0},launch:{value:false},gain:{value:1},heightBias:{value:0},aspect:{value:16/9},night:{value:null},morning:{value:null},day:{value:0},subject:{value:0}}
  const material=new T.ShaderMaterial({
   uniforms:u,side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 ray;
@@ -58,22 +53,31 @@ export function movies(parentGroup,manual){
   fragmentShader:`
    varying vec3 ray;
    uniform sampler2D night,morning;
-   uniform float day,subject,heightBias,aspect,gain;
+   uniform float day,subject,heightBias,aspect,gain,azimuth;
+   uniform bool launch;
    // A cylindrical screen keeps the recorded horizon level as the player turns.
    // The side returns are dimmed continuations beyond the camera's real field.
    void main(){
     vec3 d=normalize(ray);
-    float a=atan(d.x,-d.z)-.12;
+    float a=atan(d.x,-d.z)-.12-azimuth;
     float h=atan(d.y,length(d.xz));
     bool space=subject>1.5;
-    float span=space?2.30:2.15;
+    bool inBay=launch&&azimuth!=0.;
+    float span=inBay?.84:space?2.30:2.15;
     float u=a/span;
     float lift=subject<.5?.48:subject<1.5?.42:subject<2.5?.54:.525;
     float v=lift+heightBias+h*aspect/span;
     float wing=smoothstep(.42,.89,abs(u));
-    float s=.5+sign(u)*(.5-abs(.5-min(.96,abs(u))));
+    // Fit the unwarped full launch frame to the 59 degree exterior camera.
+    if(launch&&!inBay){
+     u=tan(clamp(a,-1.45,1.45))/2.012;
+     v=.5+tan(h)/(max(.1,cos(a))*1.132);
+    }
+    // Reflect a narrow strip of the edges, keeping a single rocket in the sky.
+    float s=.5+sign(u)*(.5-abs(.5-min(launch?.579:.96,abs(u))));
     vec2 xy=vec2(s,clamp(v,.003,.997));
     vec3 pixels=texture2D(night,xy).rgb;
+    if(launch&&v>1.)pixels=mix(pixels,texture2D(night,vec2(.16,.97)).rgb,smoothstep(1.,1.045,v));
     if(day>.0001&&!space)pixels=mix(pixels,texture2D(morning,xy).rgb,day);
     // VideoTexture supplies encoded RGB. Lights and reflections use linear space.
     vec3 c=sRGBTransferEOTF(vec4(pixels,1.)).rgb;
@@ -81,8 +85,10 @@ export function movies(parentGroup,manual){
     c*=gain*(space?1.18:mix(lights,1.04,day));
     vec3 high=space?vec3(.001,.002,.006):mix(vec3(.004,.011,.029),vec3(.33,.55,.85),day);
     vec3 low=space?vec3(.002,.003,.008):mix(vec3(.003,.009,.026),vec3(.101,.148,.183),day);
-    c=mix(low,c,smoothstep(.0,.098,v));
-    c=mix(c,high,smoothstep(.91,1.,v));
+    if(!launch){
+     c=mix(low,c,smoothstep(.0,.098,v));
+     c=mix(c,high,smoothstep(.91,1.,v));
+    }
     gl_FragColor=vec4(c*(1.-.67*wing),1.);
    }`})
  const dome=mesh(parentGroup,new T.SphereGeometry(490,100,60),material,0,0,0)
@@ -102,8 +108,8 @@ export function movies(parentGroup,manual){
  function select(env){
   if(env===current)return
   request?.abort()
-  if(current>=8&&current<12&&clips[0]?.video.readyState){
-   offsets[films[current-8].name]=clips[0].video.currentTime
+  if(current>=8&&current<localView&&clips[0]?.video.readyState){
+   offsets[films[current-firstFilm].name]=clips[0].video.currentTime
   }
   // Keep the outgoing frame on the glass until the replacement has decoded.
   if(!manual&&env>=4&&dome.visible&&!held.length){
@@ -115,7 +121,7 @@ export function movies(parentGroup,manual){
   problem=null;current=env;clips=[]
   if(!held.length)u.night.value=u.morning.value=null
   if(env>=8){
-   const {name}=films[env-8]
+   const {name}=films[env-firstFilm]
    request=new AbortController()
    const {signal}=request
    const source=name==='local'?Promise.resolve(file):parent.loadFilm(name,signal)
@@ -129,7 +135,7 @@ export function movies(parentGroup,manual){
   status()
  }
  function chooseFile(value){
-  if(current===12)select(-1)
+  if(current===localView)select(-1)
   file=value
  }
  function progress(){
@@ -140,7 +146,7 @@ export function movies(parentGroup,manual){
   const v=progress()
   if(v)v.currentTime=Math.min(Math.max(time,0),v.duration-.05)
  }
- function update(env,day){
+ function update(env,day,outside=false){
   select(env)
   const active=clips.length>0
   if(!manual&&active){
@@ -152,16 +158,25 @@ export function movies(parentGroup,manual){
   if(ready){
    if(held.length){held.forEach(c=>c.release());held=[]}
    // The two city flights retain their own exposure under either room light.
-   const film=films[current-8]
+   const film=films[current-firstFilm]
    u.subject.value=film?.subject??(current-4)
+   // Place the launch in the bay left of the projector, then centre it in Look out.
+   u.launch.value=current===launchView
+   u.azimuth.value=u.launch.value&&!outside?-.212:0
    u.heightBias.value=film?.bias??0
    u.gain.value=film?.gain??1
-   u.aspect.value=current===12?clips[0].video.videoWidth/clips[0].video.videoHeight:1.778
+   u.aspect.value=current===localView?clips[0].video.videoWidth/clips[0].video.videoHeight:1.778
    u.night.value=clips[0].texture;u.morning.value=clips.at(-1).texture
    u.day.value=film?.day??day
   }
   dome.visible=ready||held.length>0||!!(active&&u.night.value)
   return dome.visible
+ }
+ function replay(){
+  const v=progress()
+  if(!v)return
+  seek(0)
+  if(paused)toggle()
  }
  function speed(){
   if(current>=8)return 1
@@ -183,5 +198,5 @@ export function movies(parentGroup,manual){
   addEventListener('pagehide',()=>select(-1))
   document.addEventListener('visibilitychange',()=>update(current,window.daylight()))
  }
- return {update,cue,toggle,speed,progress,seek,chooseFile}
+ return {update,cue,toggle,speed,replay,progress,seek,chooseFile}
 }

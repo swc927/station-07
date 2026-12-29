@@ -1,3 +1,4 @@
+import {nextView,launchView,localView,firstFilm,recordings} from './recordings.js'
 import {installChooser,viewName,clock} from './views.js'
 import {createStage} from './stage.js'
 import {createPlayer} from './audio.js'
@@ -36,14 +37,14 @@ function stopInput(){
 function straighten(){
  hero.speed=hero.vx=hero.vz=0;cancelWalk();stopInput();$('tooltip').hidden=true
 }
-let env=parent.savedView??8,lens=null
+let env=parent.savedView??launchView,lens=null
 const recent=[0,4]
 const timeline=$('timeline')
 timeline.oninput=()=>scene?.movie.seek(+timeline.value)
 function transport(){
  if(env<8)return
  const v=scene.movie.progress()
- timeline.disabled=!v
+ timeline.disabled=$('replay').disabled=!v
  if(v){
   if(+timeline.max!==v.duration)timeline.max=v.duration
   if(Math.abs(+timeline.value-v.currentTime)>.07)timeline.value=v.currentTime
@@ -54,6 +55,7 @@ function transport(){
 function switchSet(set){selectWorld(recent[set])}
 $('videoSet').onclick=()=>switchSet(1)
 $('stillSet').onclick=()=>switchSet(0)
+$('replay').onclick=()=>scene?.movie.replay()
 $('pauseFilm').onclick=()=>scene?.movie.toggle()
 $('filmSpeed').onclick=()=>{
  if(!scene)return
@@ -69,7 +71,7 @@ addEventListener('footage',()=>{
  $('pauseFilm').setAttribute('aria-label',label)
  $('transport').setAttribute('d',play?'M5 2L18 10L5 18Z':'M4 3h4v14H4zm8 0h4v14h-4z')
  const blocked='Select Play to start the window video'
- const failed=env===12?'Try an MP4 or WebM supported by your browser.':'Video unavailable. Keep the views folder beside index.html and press P to retry.'
+ const failed=env===localView?'Try an MP4 or WebM supported by your browser.':'Video unavailable. Keep the views folder beside index.html and press P to retry.'
  if(state==='blocked')notify(blocked)
  else if(state==='error')notify(failed,5000)
  else if([blocked,failed].includes($('toast').textContent)){
@@ -82,14 +84,14 @@ function setView(look){
  $('windowView').setAttribute('aria-pressed',look)
  $('windowView').querySelector('span').textContent=look?'Back':'Look out'
  $('windowView').title=look?'Back to room (G)':'Unobstructed view (G)'
- lens=look?{pitch:env===1?.104:0,yaw:-.12,fov:[36,58,44,64,50,48,53,51,51,51,48,50,48][env]}:null
+ lens=look?{pitch:env===1?.104:0,yaw:-.12,fov:recordings[env-firstFilm]?.fov??[36,58,44,64,50,48,53,51][env]??48}:null
  world.style.cursor=''
  syncCamera()
 }
 function selectWorld(n){
  env=n
  const recorded=n>=4,long=n>=8
- if(n!==12)parent.savedView=n
+ if(n!==localView)parent.savedView=n
  if(!long)recent[Number(recorded)]=n
  $('videoSet').hidden=$('stillSet').hidden=long
  $('videoSet').setAttribute('aria-pressed',recorded)
@@ -97,6 +99,7 @@ function selectWorld(n){
  $('filmSpeed').hidden=!recorded||long
  $('pauseFilm').hidden=!recorded
  $('position').hidden=!long
+ $('replay').hidden=n!==launchView
  all('[data-env]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.env===n))
  $('location').querySelector('span').textContent=$('nowShowing').textContent=viewName(n)
  if(lens)setView(true)
@@ -187,7 +190,7 @@ addEventListener('keydown',e=>{
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
  if(e.target.tagName==='INPUT'){
-  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','?','escape'].includes(k))return
+  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','r','?','escape'].includes(k))return
   world.focus({preventScroll:true})
  }
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
@@ -199,9 +202,10 @@ addEventListener('keydown',e=>{
   cancelWalk();return
  }
  if(k==='b'){if(env>=8)$('chooseView').click();else switchSet(Number(env<4));return}
+ if(k==='r'&&env===launchView){scene.movie.replay();return}
  if(k==='o'){$('chooseView').click();return}
  if(k==='p'&&env>=4){scene.movie.toggle();return}
- if(k==='u'){selectWorld(env===12?8:Math.floor(env/4)*4+(env+1)%4);return}
+ if(k==='u'){selectWorld(nextView(env));return}
  if(k==='g'){setView(!lens);return}
  if(lens&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','v'].includes(k)){
   setView(false);keys.add(k)

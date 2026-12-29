@@ -1,3 +1,4 @@
+import {recordings,firstFilm,localView,launchView} from './recordings.js'
 // Indices 0–7 are also used by the original film exporter.
 const catalog=[
  ['Victoria Harbour','harbour','Hong Kong · Panorama'],
@@ -8,17 +9,14 @@ const catalog=[
  ['New York','ny-day','City time-lapse','20–22s'],
  ['ISS aurora','iss','Orbital time-lapse','38s'],
  ['Orion Nebula','orion','Simulated flight','35s'],
- ['Charlotte','charlotte','Night · Drone montage','3:39'],
- ['Manhattan','manhattan','Day · Drone montage','5:01'],
- ['Earth from ISS','earth','One continuous shot','15:00'],
- ['Hurricane Helene','helene','ISS · Multiple cameras','10:18'],
+ ...recordings.map(({title,name,caption,seconds})=>[title,name,caption,clock(seconds)]),
  ['My video']
 ]
 export const viewName=i=>catalog[i][0]
 const byId=id=>document.getElementById(id)
 export function installChooser(select,onFile,stop){
  const dialog=byId('viewList')
- for(const [index,[label,key,caption,duration]] of catalog.slice(0,12).entries()){
+ for(const [index,[label,key,caption,duration]] of catalog.slice(0,localView).entries()){
   const button=document.createElement('button'),pic=new Image()
   button.dataset.env=index
   pic.src='views/'+key+'.jpg';pic.alt=''
@@ -29,8 +27,11 @@ export function installChooser(select,onFile,stop){
    const length=document.createElement('span')
    length.textContent=duration;button.append(length)
   }
-  byId(['originalGrid','motionGrid','longGrid'][Math.floor(index/4)]).append(button)
+  const grid=byId(index>=firstFilm?'longGrid':index>=4?'motionGrid':'originalGrid')
+  if(index===launchView){button.className='featured';grid.prepend(button)}
+  else grid.append(button)
  }
+ byId('myVideo').dataset.env=localView
  dialog.querySelectorAll('[data-env]').forEach(button=>button.onclick=()=>{
   select(+button.dataset.env);dialog.close()
  })
@@ -46,7 +47,7 @@ export function installChooser(select,onFile,stop){
   onFile(file)
   const local=byId('myVideo')
   local.hidden=false;local.textContent=file.name
-  select(12);dialog.close()
+  select(localView);dialog.close()
  }
 }
 export function clock(seconds){

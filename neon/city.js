@@ -80,8 +80,8 @@ export function city(parent,manual){
   plane(g,glass,0,3.80,-8.715,3.48,6.44)
  }
  return {movie,ready:()=>tex.every(t=>t.image)&&space.ready(),update(t,day,env,outside){
-  const playing=movie.update(env,day)
-  const fallback=env<4?env:env<6||env===8||env===9||env===12?0:env===7?2:1
+  const playing=movie.update(env,day,outside)
+  const fallback=env<4?env:env===7?2:(env===6||env===10||env===11)?1:0
   scene.visible=fallback===0
   sphere.visible=!playing
   roofs.group.visible=env<4

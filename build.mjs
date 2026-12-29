@@ -1,3 +1,4 @@
+import {recordings as longFilms} from './neon/recordings.js'
 import {recordings} from './tools/media.mjs'
 import {build} from 'esbuild'
 import {createReadStream} from 'node:fs'
@@ -7,7 +8,7 @@ const fonts={
  sky:[['Cinzel','cinzel',600],['Manrope','manrope',600],['Cormorant','cormorant-garamond',600]]
 }
 fonts.src=fonts.classic=fonts.neon
-const list=[['neon','Horizon Real Time','Video windows','motion.jpg','neon.html'],['classic','Relay 09','Orbital observatory','relay.jpg','neon.html'],['src','Station 07','Signal studio','poster.jpg','page.html'],['sky','Aerie','Sky garden','aerie.jpg','aerie.html']]
+const list=[['neon','Horizon Launch','Video windows','motion.jpg','neon.html'],['classic','Relay 09','Orbital observatory','relay.jpg','neon.html'],['src','Station 07','Signal studio','poster.jpg','page.html'],['sky','Aerie','Sky garden','aerie.jpg','aerie.html']]
 const choices=await Promise.all(list.map(async ([key,name,desc,jpg])=>[key,name,desc,'data:image/jpeg;base64,'+(await readFile('assets/'+jpg)).toString('base64')]))
 const tools=(await readFile('switcher.html','utf8')).replace('ROOM_OPTIONS',()=>JSON.stringify(choices))
 const rooms={},pool=[],tokens=new Map()
@@ -36,8 +37,8 @@ for(const [i,[dir,name,desc,jpg,template]] of list.entries()){
  .replace('<!--LICENSES-->',()=>'<!--'+licenses+'-->').replace('<!--BUNDLE-->',()=>scripts)
  rooms[dir]=html.replace(/data:[\w./+-]+;base64,[A-Za-z0-9+/]+=*/g,intern)
 }
-const output='dist/Horizon-Real-Time',views=output+'/views'
-const films=['charlotte','manhattan','earth','helene']
+const output='dist/Horizon-Launch',views=output+'/views'
+const films=longFilms.map(clip=>clip.name)
 const filmParts={}
 await mkdir(views,{recursive:true})
 // Each 4.5 MiB of MP4 becomes a 6 MiB local script. Leave the original movies embedded.
@@ -61,4 +62,4 @@ const shell=await readFile('collection.html','utf8')
 const library=await recordings()
 const html=shell.replace('/*DATA*/',()=>library+';const filmParts='+JSON.stringify(filmParts)+',pool='+JSON.stringify(pool)+',rooms='+JSON.stringify(rooms).replaceAll('<','\\u003c'))
 await writeFile(output+'/index.html',html)
-console.log('Horizon Real Time · four rooms · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB entry page · '+Object.values(filmParts).flat().length+' video parts')
+console.log('Horizon Launch · four rooms · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB entry page · '+Object.values(filmParts).flat().length+' video parts')

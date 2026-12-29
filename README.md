@@ -1,6 +1,6 @@
-# Horizon Real Time · Interactive observatory
+# Horizon Launch · Interactive observatory
 
-Horizon opens at night above Charlotte. Choose from 12 views in the observatory, or select a local MP4 or WebM. The four long videos play at their original speed. All earlier views and all four rooms remain available.
+Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 13 views in the observatory, or select a local MP4 or WebM. The five long videos play at their original speed. All earlier views and all four rooms remain available.
 
 | Room | Starting light | What to try |
 | --- | --- | --- |
@@ -11,9 +11,9 @@ Horizon opens at night above Charlotte. Choose from 12 views in the observatory,
 
 ## Open the collection
 
-1. Extract the whole folder. Open `Horizon-Real-Time/index.html` in desktop Chrome with WebGL 2. Keep the `views` folder beside it. No server, sign-in or internet connection is needed for the room.
+1. Extract the whole folder. Open `Horizon-Launch/index.html` in desktop Chrome with WebGL 2. Keep the `views` folder beside it. No server, sign-in or internet connection is needed for the room.
 2. Select **Choose view** or press **O**. Pick a thumbnail, or use **Use my video** to open a local MP4 or WebM supported by Chrome. The local file stays on your device and is released when you leave Horizon. Select **Rooms** to visit the three earlier rooms.
-3. Press **U** to cycle through the four built-in views in the current group. Choose **Look out** or press **G** to hide the room. Drag to pan and scroll or pinch to zoom. Use **Back** or **G** to return to the operator. **H** toggles the interface.
+3. Press **U** to cycle within the current group. Select **Falcon Heavy** and press **R** or choose **Replay** to start again at the pad. Liftoff is about ten seconds into the clip. Choose **Look out** or press **G** to hide the room. Drag to pan and scroll or pinch to zoom. Use **Back** or **G** to return to the operator. **H** toggles the interface.
 4. Press **P** to pause or resume video. Drag the timeline to seek. **M** controls the original music separately. Select the right desk for a live spectrum of the score. Press **Esc** to leave the instrument.
 5. **Morning** and **Night**, or **T**, change the lighting. Press **Home** to return to the entrance. The long recording continues as you change lighting or move around. The current built-in view and long video positions are remembered until the page reloads.
 6. Open **Look out → YouTube & credits** for original releases. The external links need internet access. Detailed attribution is in [CREDITS.md](CREDITS.md).
@@ -22,12 +22,13 @@ Horizon opens at night above Charlotte. Choose from 12 views in the observatory,
 
 | Normal speed | Duration | What moves |
 | --- | --- | --- |
+| Falcon Heavy | 2:54 | One NASA camera follows a SpaceX launch from the pad into the sky |
 | Charlotte | 3:39 | Night flight among illuminated towers, with edits |
 | Manhattan | 5:01 | Daylight flight between skyscrapers, with edits |
 | Earth from ISS | 15:00 | One continuous orbital pass over the coast and clouds |
 | Hurricane Helene | 10:18 | Views of Earth and station hardware from multiple ISS cameras |
 
-These are recordings. Each plays forward at 1× and restarts at its end. The first two films and the Helene broadcast have corresponding YouTube releases. The continuous Earth shot comes from the NASA library. The app loads silent copies on demand. It adds no time compression. The original drone camera rates are unverified.
+These are recordings. Each plays forward at 1× and restarts at its end. The two city films and the Helene broadcast have corresponding YouTube releases. The rocket shot comes from the NASA Kennedy archive. YouTube shows a different edit of this launch. The continuous Earth shot comes from the NASA library. The app loads silent copies on demand. It adds no time compression. The original drone camera rates are unverified.
 
 **Earlier clips** contains the original short Hong Kong, New York and ISS time-lapses and the Orion visualisation. Here, Morning and Night switch between city recordings. The speed button cycles through 1×, 0.75× and 0.5×. **Original views** includes Victoria Harbour, Earth orbit, Carina and the Milky Way. **B** switches between these two earlier groups when either is active.
 
@@ -60,7 +61,7 @@ npm test
 npm run film
 ```
 
-The tests build `dist/Horizon-Real-Time/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. The new 30-second preview is a separate screen capture of the interactive version.
+The tests build `dist/Horizon-Launch/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. The new 35-second preview is a separate screen capture of the interactive version.
 
 ## Artwork, music and credits
 

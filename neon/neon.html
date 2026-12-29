@@ -191,7 +191,7 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 #position{display:flex;align-items:center;gap:10px;margin-right:9px}
 #timeline{width:clamp(64px,8vw,162px);height:20px;accent-color:#6ceafd;margin:0;touch-action:none}
 #timecode{color:#c7eafa;font:11px Mono,monospace;white-space:nowrap}
-#viewList{width:930px;padding:22px 26px 26px;background:radial-gradient(ellipse at top left,#102f44,#071523 54%,#081221);border-radius:18px;scrollbar-color:#3c647e #081522}
+#viewList{width:980px;padding:22px 26px 26px;background:radial-gradient(ellipse at top left,#102f44,#071523 54%,#081221);border-radius:18px;scrollbar-color:#3c647e #081522}
 #viewList .row{gap:11px}
 #viewList h2{color:#fff;font-size:26px;flex:auto}
 #viewList h3{display:flex;align-items:center;gap:12px;margin:19px 0 9px;font:12px Mono,monospace;text-transform:uppercase;letter-spacing:.12em;color:#8ceefb}
@@ -225,6 +225,19 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 }
 @media(max-width:380px){#nowShowing{font-size:11px}#viewList h2{font-size:17px}}
 @media(max-height:520px){#timeline{width:75px}#nowShowing{display:none}}
+#mediaBar #replay{gap:5px;color:#98eeff;padding:0 8px;margin-right:5px}
+#replay svg{width:17px;height:17px}#replay span{font-size:12px}
+#viewList #longGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#viewList .featured{border-color:#f8bc6e99}
+#viewList #longGrid .featured img{object-position:50% 45%}
+@media(max-width:1220px){#replay span{display:none}#mediaBar #replay{margin:0;padding:0 5px}}
+@media(min-width:936px) and (max-width:1020px){#timeline{width:54px}#position{gap:5px;margin-right:6px}}
+@media(max-width:850px){
+ #viewList #longGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #viewList #longGrid .featured{grid-column:1/-1}
+ #viewList #longGrid .featured img{height:130px;object-position:50% 47%}
+}
+@media(max-width:700px){#viewList #longGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#viewList #longGrid .featured img{height:118px}}
 </style></head>
 <body>
 <canvas id="world" tabindex="-1" style="outline:none" aria-label="Horizon. Move the operator with WASD or select a destination."></canvas>
@@ -262,6 +275,7 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <button id="stillSet" aria-pressed="false" title="Original Horizon views (B)">Original</button>
 <button id="filmSpeed" aria-label="Window playback speed 1 times. Select to change." title="Change window speed">1×</button>
 <button id="pauseFilm" title="Pause window video (P)" aria-label="Pause window video"><svg viewBox="0 0 20 20" fill="currentColor"><path id="transport" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+<button id="replay" title="Replay launch (R)" aria-label="Replay launch" disabled><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1.6 7M4 4v6h6"/></svg><span>Replay</span></button>
 <div id="position"><input type="range" aria-label="Window video position" id="timeline" min="0" step="0.1" value="0" disabled><span id="timecode">Loading…</span></div>
 </div>
 <nav id="vistas" class="glass" aria-label="City and universe">
@@ -277,7 +291,7 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <dialog id="viewList" aria-labelledby="viewTitle">
 <div class="row"><h2 id="viewTitle">Choose view</h2>
 <button class="disc" data-glyph="close" aria-label="Close"></button>
-<button id="myVideo" data-env="12" hidden></button>
+<button id="myVideo" hidden></button>
 <button id="pickFile"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 3v14M3 10h14"/></svg>Use my video</button>
 <input type="file" id="myFile" accept="video/mp4,video/webm,.mp4,.webm" hidden></div>
 <h3>Normal speed · 1×</h3><div class="group" id="longGrid"></div>
@@ -290,6 +304,7 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <p>Walk up to the central projector to change its projection. Approach either instrument to inspect it. Select the floor or an exhibit to walk there automatically.</p>
 <dl>
 <dt>Choose the view outside</dt><dd>O</dd>
+<dt>Replay Falcon Heavy launch</dt><dd>R</dd>
 <dt>Pause / resume video</dt><dd>P</dd>
 <dt>Cycle destinations</dt><dd>U</dd>
 <dt>Look out / back to room</dt><dd>G</dd>
@@ -302,13 +317,15 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <dt>Music / hide interface</dt><dd>M / H</dd>
 <dt>Return to entrance</dt><dd>Home</dd>
 </dl>
-<p>Open Choose view to select a recording, an earlier view or your own local video. The long recordings play at 1×. Drag the timeline to seek. The city flights include cuts. Earth from ISS holds a single view for 15 minutes. Press U to cycle within the current group.</p>
+<p>Open Choose view to select a recording, an earlier view or your own local video. The long recordings play at 1×. Drag the timeline to seek. The city flights include cuts. Earth from ISS holds a single view for 15 minutes. Press U to cycle within the current group. Choose Falcon Heavy for the GOES-U mission. Press R to replay from the pad. Liftoff is about ten seconds in.</p>
 <p>For earlier clips, select 1× to slow playback. B toggles the two earlier groups. Morning and Night change the earlier city clips. Select Look out for an unobstructed view. Drag to pan and scroll or pinch to zoom. Press Esc to return.</p>
 <p>On touchscreens, push the stick all the way to run. Drag to look, pinch to zoom and tap the arrow to jump.</p>
 <button data-source>Video sources &amp; image credits</button>
 </dialog>
 <dialog id="sources" aria-labelledby="sourceTitle">
 <div class="row"><h2 id="sourceTitle">Behind the view</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<h3>SpaceX Falcon Heavy · GOES-U</h3>
+<p class="credits">NASA/Chris Chamberland, Kennedy Space Center, 25 June 2024. A single camera follows the launch from the roof of the Vehicle Assembly Building. The silent 2:54 excerpt uses the <a target="_blank" rel="noopener noreferrer" href="https://images.nasa.gov/details/KSC-20240625-MH-AJN01-0001-GOES_U_Isolated_Launch_and_Landing_Views-M7629.mov">NASA camera recording</a>. Watch <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=KvhJd23TNAI">NASA Kennedy’s edit on YouTube</a>.</p>
 <h3>Normal speed · Recordings</h3>
 <div class="links">
 <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=8pUr0ywgaSo">Charlotte ↗</a>
