@@ -38,32 +38,27 @@ export function drawMap(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
 }
-export function label(p,text,x,y,z,width,height,color='#dcefff',bg='',weight=700){
- const map=drawMap(1024,256,(c,w,h)=>{
-  if(bg){c.fillStyle=bg;c.fillRect(0,0,w,h)}
-  c.font=weight+' 208px Arial';c.textBaseline='middle';c.textAlign='center'
-  c.fillStyle=color;c.fillText(text,w/2,h*.545,w)
- })
- return plane(p,new T.MeshBasicMaterial({map,transparent:!bg,depthWrite:!!bg}),x,y,z,width,height)
-}
-export function led(p,m,x,y,z,w,h,d=.005){return box(p,m,x,y,z,w,h,d)}
-const shadowTex=drawMap(256,256,c=>{
- const a=c.createRadialGradient(128,128,0,128,128,128)
- a.addColorStop(0,'#000');a.addColorStop(.42,'#000c');a.addColorStop(.7,'#0006');a.addColorStop(1,'#0000')
- c.fillStyle=a;c.fillRect(0,0,256,256)
+export const tau=pi*2
+export const cream=metal(0xefe3bf,.46,.13),gold=metal(0xd89546,.285,.79),bronze=metal(0x7d4b2f,.39,.75)
+export const ink=metal(0x372442,.36,.43),opal=metal(0x605a76,.23,.63)
+export const beam=glow(0xffd987,2.35),star=glow(0xffebbd,4),violet=glow(0xc697ff,2.41)
+const soft=drawMap(128,128,(c,w)=>{
+ const stop=c.createRadialGradient(64,64,0,64,64,64)
+ stop.addColorStop(0,'#160c25ff');stop.addColorStop(.57,'#210e22cf');stop.addColorStop(1,'#401e3000')
+ c.fillStyle=stop;c.fillRect(0,0,w,w)
 })
-export function shade(p,x,y,z,w,d,opacity=.95){
- return plane(p,new T.MeshBasicMaterial({map:shadowTex,transparent:true,opacity,depthWrite:false}),x,y,z,w,d,-pi/2)
+export function shade(p,x,z,w,d,k=.58){
+ return plane(p,new T.MeshBasicMaterial({map:soft,transparent:true,opacity:k,depthWrite:false}),x,.009,z,w,d,-pi/2)
 }
-export function light(p,color,k,x,y,z,dist=3,r=2){
- const l=new T.PointLight(color,k,dist,r);l.position.set(x,y,z);p.add(l);return l
+export function lantern(g,x,y,z,r=.13){
+ cyl(g,bronze,x,y-.93*r,z,r*.48,.25*r,0,12)
+ cyl(g,gold,x,y+.9*r,z,r*.49,.25*r,0,12)
+ mesh(g,new T.SphereGeometry(r,12,10),star,x,y,z).scale.set(.68,1,.68)
+ for(let i=0;i<3;i++){const band=ring(g,gold,x,y,z,r*1.12,.012,0,18);band.scale.x=.62;band.rotation.y=i*pi/3}
 }
-export function softBox(renderer,scene){
- const rig=new T.Scene();rig.background=new T.Color(0x3b4859)
- for(const [x,y,z,w,h,col,k] of [[-3,2,1,3,4,0xc6eaff,3],[0,4,-1,3,.5,0xffffff,4],[3,1,1,3,1,0xa9d2ff,2],[0,1,-4,4,1.4,0xff304b,2],[-2,.5,3,.1,5,0xff4444,3],[2,0,-2,.3,4,0x9cfcff,5]]){
-  const s=plane(rig,glow(col,k),x,y,z,w,h);s.lookAt(0,0,0)
- }
- const pm=new T.PMREMGenerator(renderer)
- scene.environment=pm.fromScene(rig,0,.1,20,{size:64}).texture
- scene.environmentIntensity=.48;pm.dispose()
+export function dome(p,m,r,y,h=0,d=.05){
+ const geo=new T.TorusGeometry(r,d,7,160)
+ const o=mesh(p,geo,m,0,y,0,pi/2)
+ o.scale.z=1+h/d
+ return o
 }

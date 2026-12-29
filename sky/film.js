@@ -1,7 +1,7 @@
 import { analyserBands } from './fft.js'
-import { createStage } from './render.js'
-import { film, setPose } from './cameras.js'
-import score from '../assets/score.mp3'
+import {createStage,pose} from './stage.js'
+import {reel} from './reel.js'
+import score from '../assets/sunward.mp3'
 const canvas=document.getElementById('world')
 const scene=createStage(canvas)
 const fps=24,secs=90
@@ -16,10 +16,11 @@ async function start(){
  await ctx.startRendering()
  console.log('FFT',all.length,Math.max(...all[22]))
  const feed=(t,v)=>{
-  const {pose,mode,progress}=film(t)
-  setPose(scene.camera,pose,false)
-  scene.render(t,v,mode,progress,pose[7])
+  const {shot,p,mode,scan}=reel(t)
+  pose(scene.camera,...shot)
+  scene.render(t,p,v,mode,scan)
  }
+ while(!scene.ready())await new Promise(r=>requestAnimationFrame(r))
  feed(0,bins)
  await new Promise(r=>setTimeout(r,350))
 
