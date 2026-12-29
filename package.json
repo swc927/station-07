@@ -1,0 +1,21 @@
+{
+  "name": "station-07",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "film": "node tools/export.mjs",
+    "test": "npm run build && node tools/test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "6.0.1",
+    "@fontsource/orbitron": "6.0.0",
+    "@fontsource/space-grotesk": "6.0.1",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.61.1"
+  }
+}

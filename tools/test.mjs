@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+import {launch} from './browser.mjs'
+import {film,step} from '../src/cameras.js'
+import {analyserBands} from '../src/fft.js'
+
+for(let f=0;f<2160;f++){
+ const {pose,mode,progress}=film(f/24)
+ assert(pose.every(Number.isFinite)&&mode>=0&&mode<=2)
+ assert(progress===-1||(progress>=0&&progress<=1))
+}
+const pt={x:3,z:2}
+for(let j=0;j<240;j++)step(pt,0,-.025)
+assert.equal(pt.z,-3.19)
+for(let j=0;j<120;j++)step(pt,-.025,0)
+for(let j=0;j<150;j++)step(pt,0,.025)
+assert(pt.z<=-1.83)
+for(let j=0;j<150;j++)step(pt,-.025,0)
+for(let j=0;j<350;j++)step(pt,0,.025)
+assert.equal(pt.z,2.755)
+for(let j=0;j<160;j++)step(pt,.025,0)
+for(let j=0;j<150;j++)step(pt,0,-.025)
+assert(pt.z>=.56)
+const data=analyserBands({frequencyBinCount:1024,getFloatFrequencyData(v){v.fill(-90);v[32]=-10}},48000)()
+assert.equal(data.peakHz,750);assert.equal(Math.max(...data),255)
+console.log('PASS camera track, boundaries, chair and desk collision, FFT calibration')
+const browser=await launch()
+try{
+ const errors=[],external=[]
+ const p=await browser.newPage({viewport:{width:1440,height:810}})
+ p.setDefaultTimeout(12000)
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
+ p.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())})
+ await p.context().setOffline(true)
+ await p.goto(pathToFileURL('dist/Station-07.html').href,{waitUntil:'commit'})
+ await p.waitForSelector('body[data-ready]',{state:'attached',timeout:120000})
+ const click=s=>p.locator(s).click(),key=k=>p.keyboard.press(k)
+ const on=async s=>assert.equal(await p.getAttribute(s,'aria-pressed'),'true')
+ const shot=async(name,wait=130)=>{await p.waitForTimeout(wait);await p.screenshot({path:'dist/'+name+'.jpg',quality:94})}
+ await shot('studio',800)
+ console.log('PASS offline boot')
+ await click('#play')
+ await p.waitForFunction(()=>document.querySelector('#play').ariaLabel==='Pause music')
+ await p.waitForFunction(()=>document.querySelector('#wave').getContext('2d').getImageData(1,27,1,1).data[0]===255)
+ await click('#mute');assert.equal(await p.getAttribute('#mute','title'),'Unmute');await click('#mute')
+ await p.mouse.click(732,313);await p.waitForSelector('#detail[open]')
+ await on('[data-screen="1"]')
+ const sample=()=>p.evaluate(()=>document.querySelector('#readout canvas').toDataURL().slice(-12500))
+ const first=await sample()
+ await shot('signal',380);assert.notEqual(await sample(),first)
+ for(let i of [0,2,1]){await click('[data-screen="'+i+'"]');await on('[data-screen="'+i+'"]')}
+ await key('Escape')
+ await p.mouse.click(1121,366);await on('[data-mode="1"]')
+ await click('#channel');await click('[data-mode="2"]')
+ await on('[data-mode="2"]')
+ await key('3')
+ await click('#scan')
+ await p.waitForSelector('#scan[aria-busy=true]')
+ await shot('topography',1610)
+ await p.waitForSelector('#scan[aria-busy=false]')
+ await key('m');await on('[data-mode="0"]')
+ await key('1');await p.waitForTimeout(1200)
+ await p.mouse.click(361,304);await on('[data-cam="4"]');await shot('operator')
+ console.log('PASS music, monitor picking and animation, three models, scan, operator')
+ await key('2');await on('[data-cam="1"]');await shot('console')
+ await key('4');await on('[data-cam="3"]');await shot('room',1180)
+ await p.keyboard.down('w');await p.waitForTimeout(420);await p.keyboard.up('w')
+ await p.mouse.move(333,412);await p.mouse.down();await p.mouse.move(619,450,{steps:6});await p.mouse.up()
+ await p.mouse.wheel(0,-50);await shot('walk')
+ assert.equal(await p.locator('.views [aria-pressed=true]').count(),0)
+ await key('Escape');await on('[data-cam="0"]')
+ await key('h');assert(await p.locator('body.clean').count());await key('h')
+ await key('c');assert(await p.locator('body.clean').count());await p.mouse.click(702,336)
+ assert.equal(await p.locator('body.clean').count(),0)
+ await key('Space')
+ await p.waitForFunction(()=>document.querySelector('#play').ariaLabel==='Play music')
+ await click('#guideBtn');await p.waitForSelector('#guide[open]');await key('Escape')
+ console.log('PASS walk, drag, zoom input, return, pause, cinema and help')
+ for(const [width,height] of [[1440,810],[1321,740],[1161,740],[1041,665],[1000,630],[844,390],[390,844],[360,720]]){
+  await p.setViewportSize({width,height})
+  await p.waitForTimeout(180)
+  const layout=await p.evaluate(()=>{
+   const [player,nav,mode]=Array.from(document.querySelector('footer').children,x=>x.getBoundingClientRect())
+   return [player,nav,mode].every(r=>r.x>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)&&(nav.top>=mode.bottom||(player.right<=nav.left&&nav.right<=mode.left))
+  })
+  assert(layout,'Control overlap at '+width+'×'+height)
+  if(width===390||width===844)await shot('studio-'+width)
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[])
+ console.log('PASS eight layouts, zero external requests and no browser errors')
+}finally{await browser.close()}
