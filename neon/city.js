@@ -81,7 +81,7 @@ export function city(parent,manual){
  }
  return {movie,ready:()=>tex.every(t=>t.image)&&space.ready(),update(t,day,env,outside){
   const playing=movie.update(env,day)
-  const fallback=env<4?env:env<6?0:env===6?1:2
+  const fallback=env<4?env:env<6||env===8||env===9||env===12?0:env===7?2:1
   scene.visible=fallback===0
   sphere.visible=!playing
   roofs.group.visible=env<4

@@ -1,6 +1,6 @@
 {
-  "name": "horizon-motion",
-  "version": "5.0.0",
+  "name": "horizon-real-time",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,12 +1,13 @@
-# Horizon Motion recovery guide
+# Horizon Real Time recovery guide
 
 ## Current state
 
-The private repository is `swc927/station-07`. Check out `feature/motion-windows` for version 5.0.0. Run `git log -1 --oneline` for the latest revision. Keep all four earlier recovery points available.
+The private repository is `swc927/station-07`. Check out `feature/real-time` for version 6.0.0. Run `git log -1 --oneline` for the latest revision. Keep all five earlier recovery points available.
 
 | Version | Branch | Recovery point |
 | --- | --- | --- |
-| Horizon Motion | feature/motion-windows | Current branch tip |
+| Horizon Real Time | feature/real-time | Current branch tip |
+| Horizon Motion | feature/motion-windows | 702933c |
 | Horizon and the four rooms | feature/horizon | 5cb0bb5 |
 | Relay 09 and the earlier collection | feature/neon-observatory | 3b0ba84 |
 | Aerie | feature/aerie-sky-garden | 9f5b634 |
@@ -18,11 +19,14 @@ The deliverables are local, with private source recovery only. No public deploym
 
 Horizon opens on a rebuilt version of the observatory. Raising the ceiling by 2.4 m opens the view to Hong Kong and space. The operator, two interactive screens, three holographic projections, analysis and both original tracks remain available. The room picker also opens the unmodified Relay 09 environment, Station 07 and Aerie. All previous standalones remain independent.
 
-Video opens on Hong Kong. Select Hong Kong, New York, ISS or Orion to project 1080p clips onto the windows. In each city, Morning and Night mix between two recordings. In space the lighting controls affect the room. P controls playback of the footage. The 1× button cycles playback rate independently of audio or character speed. B or Original restores Harbour, Earth orbit, Carina and Milky Way. U cycles the four views of the selected set. G hides the entire interior for a window view with drag and zoom. G or Back restores the camera and operator at their prior position. The lighting and music keep running while observing. YouTube links are available through the source dialog, with offline play independent of those sites.
+The default starts over Charlotte at night. Open **Choose view** or press O for the 12 thumbnails and optional device file. The first group contains four silent 1× recordings. The older time-lapses, Orion visualisation and four original views remain selectable. U cycles within the group. P pauses independently of music. G hides the interior for the unobstructed view. The camera and operator return to the same position on exit. T relights the room independently of the four new recordings. It still changes the footage in the two earlier city time-lapses.
 
 ## Window playback
 
-The two city time-lapses originate on YouTube and are available as silent CC BY 3.0 copies on Wikimedia Commons. The space videos are agency downloads of the ISS pass and Orion flight also shown on YouTube. See [CREDITS.md](CREDITS.md) for creators, edited durations, methods, rights and links. The retained clips in `assets/motion/` are the only video inputs. Do not commit complete source masters or export files.
+- `neon/views.js` defines thumbnail metadata. Indices 0–3 are original scenes, 4–7 are the earlier clips, 8–11 are the long videos and 12 is an optional local File. The picker and playback controls are in `neon/neon.html` and `neon/main.js`. A device file stays in the active frame, with no upload or persistent storage.
+- `assets/realtime/` holds four video-only H.264 excerpts. Charlotte and Manhattan are 1080p, Earth and Helene are 720p. All are 24 fps. The 219, 301, 900 and 618 second playtimes preserve source timing. See [CREDITS.md](CREDITS.md) for the licences and links. The two city recordings have natural-looking drone motion and editorial cuts. Capture rates are unverified. Earth has a single steady horizon. Helene has several camera angles. The clips restart at their end.
+- `build.mjs` packages the long media as local script parts, with their expected sizes in the entry page. This lets a local file work with WebGL without a server. Keep the entire `dist/Horizon-Real-Time/` folder together. The app is about 555 MiB uncompressed. Its `views/` folder holds 75 media parts and 12 thumbnails. `collection.html` assembles the selected film on demand. A new selection cancels pending loads. Only the last chosen built-in index and long video positions persist in parent memory until page reload.
+- The older time-lapses and simulated Orion flight in `assets/motion/` still work as before. The cinema exporter retains its original six inputs. Keep complete source masters, user video selections, test profiles and rendered builds out of Git.
 
 1. `tools/media.mjs` embeds six H.264 video-only clips. `neon/movies.js` makes Blob URLs and Three.js VideoTextures for the selected view. A new recording replaces the previous frozen frame when it has decoded. Unused clips pause, GPU textures are disposed and Blob URLs are revoked. A paused window and the soundtrack have independent controls.
 2. `neon/city.js` selects between original panoramas, procedural orbit and video. The latter is projected by direction onto the distant dome. It is visible in the deck reflector and through the windows. The close exterior view hides the interior and rain. The film is a finite camera view with darkened, mirrored side extensions, not a complete 360° recording.
@@ -43,15 +47,15 @@ The two city time-lapses originate on YouTube and are available as silent CC BY 
 ## Restore and test
 
 1. Install dependencies with `npm ci` from this branch. Use desktop Chrome or set `CHROME_PATH` to the Chrome executable. The browser helper handles translated Node on Apple silicon.
-2. Run `npm test`. This rebuilds the offline HTML and runs `tools/test.mjs`. Check captures in `dist/` including both times, each projection, the camera turn and room menu.
+2. Run `npm test`. This rebuilds the offline folder and runs `tools/test.mjs`. Check captures in `dist/` including both times, each projection, the camera turn and room menu.
 3. Test manually by playing music, selecting each desk, changing time while walking, switching rooms, then returning to Horizon. The keyboard shortcuts are in the README.
-4. With FFmpeg and FFprobe on PATH run `npm run film`. Check a full decode with `ffmpeg -v error -xerror -i dist/Horizon-Motion.mp4 -f null -`. The target is 2,160 frames and 90 seconds of stereo audio. Use `git archive --format=zip --prefix=Horizon-Motion/ --output=Horizon-Motion-Source.zip HEAD` to package the tested source.
+4. For the legacy v5 reel, with FFmpeg and FFprobe on PATH run `npm run film`. Check a full decode with `ffmpeg -v error -xerror -i dist/Horizon-Motion.mp4 -f null -`. The target is 2,160 frames and 90 seconds of stereo audio. Use `git archive --format=zip --prefix=Horizon-Source/ --output=Horizon-Real-Time-Source.zip HEAD` to package the tested source.
 
 ## Verification and limits
 
-The test suite checks 96 routes, 1,024 camera positions and bearings with additional high and low camera angles during jumps, walk and sprint speeds, landing, film poses and a known FFT bin. Browser checks include decoded frame counts and pixel differences for all six clips, speed controls, pause and resume with independent music, disposal, all four rooms, eight backgrounds, exterior inspection, source links, offline operation, eight viewport sizes, time selection, both desks, keyboard and touch movement, camera modes, playback, navigation and return to the initial room.
+The test suite checks 96 routes, 1,024 camera positions and bearings with additional high and low camera angles during jumps, walk and sprint speeds, landing, film poses and a known FFT bin. Browser checks include the 12 thumbnail images, decoded frames and pixel differences for all ten clips, playback against wall time for the four new films, seeking, cancellation, local file choice, speed controls, pause and resume with independent music, disposal, all four rooms, 12 backgrounds, exterior inspection, source links, offline operation, eight viewport sizes, time selection, both desks, keyboard and touch movement, camera modes, playback, navigation and return to the initial room.
 
-Chrome desktop is the verified target. Touch is emulated. Physical phones and other browsers remain unverified. The original far skyline and stars are environmental imagery. Short loops can show overlap during the join, especially the near ferry. Hong Kong switches camera position between day and night. New York uses a fixed view. ISS is a recorded pass. Orion is a simulated flight based on Hubble observations. See [CREDITS.md](CREDITS.md) for licences and source links. The movie includes image attribution in its comment metadata. Keep the credits with shared previews. The airlock is decorative. Lighting is art-directed. Time selection is independent of the system clock. The film is a separate preview, and switching rooms resets movement, track position and time selection.
+The four new clips were decoded end to end with FFmpeg and compared byte for byte with the reassembled local parts. The separate 30-second preview is a canvas capture of Charlotte, Manhattan and Earth with the original Night Relay score. Chrome desktop is the verified target. Touch is emulated. Physical phones and other browsers remain unverified. The original far skyline and stars are environmental imagery. Short loops can show overlap during the join, especially the near ferry. Hong Kong switches camera position between day and night. New York uses a fixed view. ISS is a recorded pass. Orion is a simulated flight based on Hubble observations. See [CREDITS.md](CREDITS.md) for licences and source links. The movie includes image attribution in its comment metadata. Keep the credits with shared previews. The airlock is decorative. Lighting is art-directed. Time selection is independent of the system clock. The film is a separate preview, and switching rooms resets movement, track position and time selection.
 
 ## Next actions
 

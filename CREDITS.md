@@ -1,8 +1,36 @@
-# Horizon Motion · Film, image and music credits
+# Horizon Real Time · Film, image and music credits
 
 Keep this file with the preview stills and tour. In the app, choose **Look out → YouTube & credits** for the sources.
 
-## Moving windows
+## Normal speed recordings
+
+The four new recordings are silent H.264 excerpts transcoded at 24 frames per second with their original timing. The normal speed group plays them at 1×, with a hard restart at the end. The camera moves and edits come from the source footage. No additional time compression, ping-pong motion or looping within a recording was applied. A dome projection adjusts framing, colour and exposure. The image cards and screen captures show excerpts from these sources. No agency or creator endorsement is implied.
+
+### Charlotte · Hallum Creative
+
+[Charlotte By Night | 4K Drone Footage on YouTube](https://www.youtube.com/watch?v=8pUr0ywgaSo) · [Wikimedia Commons edition](https://commons.wikimedia.org/wiki/File:Charlotte_By_Night_-_4K_Drone_Footage.webm) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+The silent 1080p edition from 00:09 to 03:48 shows Charlotte, North Carolina. The 3:39 sequence includes cuts between drone shots. This excerpt omits the opening text.
+
+### Manhattan · the Dronalist
+
+[4k Drone Empire State, Mid NYC on YouTube](https://www.youtube.com/watch?v=rYsuUmx6sQ0) · [Wikimedia Commons edition](https://commons.wikimedia.org/wiki/File:Flight_over_mid_Manhattan_New_York.webm) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+This 5:01 sequence uses 00:05 to 05:06 of the silent 1080p Commons edition. The 15 June 2020 recording shows Midtown from several aerial perspectives. The attribution licence is documented on the archived Commons edition. The camera rate of the two drone films has not been independently measured.
+
+### Earth from ISS · NASA Headquarters
+
+[Earth Views from the ISS, NASA Image and Video Library](https://images.nasa.gov/details/NHQ_2020_1221_Earth%20Views) · 21 December 2020.
+
+One continuous 15-minute view of the planet at 720p, 08:00 to 23:00 from the 44-minute NASA recording. The source is the NASA library. No matching YouTube edition was confirmed.
+
+### Hurricane Helene · NASA Johnson Space Center
+
+[Watch the NASA Video release on YouTube](https://www.youtube.com/watch?v=YrXSfpuVD7M) · [NASA archive recording](https://images.nasa.gov/details/iss072m262701649_Live_Views_of_Hurricane_Helene_from_the_International_Space_Station_240926).
+
+Video courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center. Cameras aboard the International Space Station filmed the Gulf of Mexico on 26 September 2024. The 10:18 excerpt runs from 00:06 to 10:24 at 720p. It includes changes between onboard cameras, different orientations and some station hardware.
+
+## Earlier moving windows
 
 These six silent MP4 excerpts play inside the scene and in the movie. They use downloadable editions of footage published on YouTube. The local clips contain no audio streams. The links open the corresponding online releases. The clips have been trimmed, projected onto an environment, transcoded to 1920 × 1080 at 24 frames per second and looped with a short dissolve. The city recordings are used under [Creative Commons Attribution 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). No creator or agency endorsement is implied.
 

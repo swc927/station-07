@@ -1,28 +1,35 @@
-# Horizon Motion · Interactive observatory
+# Horizon Real Time · Interactive observatory
 
-One offline HTML file opens four 3D rooms. Horizon starts with a moving ferry crossing Victoria Harbour. All four earlier Horizon views are still under **Original**. Choose **Rooms** at the top of the screen to move between them. Each room has **Morning** and **Night** controls. Press **T** for a smooth change from your current viewpoint. On narrow displays the sun and moon icons select the same modes.
+Horizon opens at night above Charlotte. Choose from 12 views in the observatory, or select a local MP4 or WebM. The four long videos play at their original speed. All earlier views and all four rooms remain available.
 
 | Room | Starting light | What to try |
 | --- | --- | --- |
-| Horizon | Night | Watch Hong Kong, Manhattan, an aurora seen from the ISS or a flight through Orion. Walk the deck and use the hologram and instruments against each view. |
+| Horizon | Night | Choose a city or space recording, an earlier clip or an original view. Walk the deck and use the hologram and instruments against each view. |
 | Relay 09 | Night | Walk an armoured operator through a high-rise observatory. Check the radar, scan Earth, or watch the spectrum follow the music. Turn around to see the airlock, fans and server racks. |
 | Station 07 | Night | Inspect the original seated operator and three-monitor desk. Select a monitor for a closer look or press C to start the cinematic tour. |
 | Aerie | Morning | Explore the glass conservatory. Switch to night to see the lanterns and stars behind the sky manta. |
 
 ## Open the collection
 
-1. Open `Horizon-Motion.html` in Chrome with WebGL 2. Everything is embedded in this file. A local server and internet connection are unnecessary for playback.
-2. In Horizon, choose **Hong Kong**, **New York**, **ISS** or **Orion**. **B** switches between Video and Original, including Harbour, Earth orbit, Carina and Milky Way. Press **U** to cycle through them in place. Press **G** or choose **Look out** to hide the room. Drag to pan and scroll or pinch to zoom. Press **G** again or choose **Back** to return to the operator. **H** toggles the controls.
-3. Choose **YouTube & credits** in the unobstructed view to see the original reference links. Only opening those external links needs internet access.
-4. Press **M** in Horizon to start **Night Relay**. Click the right desk to walk there and open the live instrument. Use **Esc** to return.
-5. Press **Home** to return to the entrance. Select **Morning**, then drag to turn towards the rear wall. Select **Rooms** to visit a different scene. Changing rooms restarts the destination and stops the previous track.
+1. Extract the whole folder. Open `Horizon-Real-Time/index.html` in desktop Chrome with WebGL 2. Keep the `views` folder beside it. No server, sign-in or internet connection is needed for the room.
+2. Select **Choose view** or press **O**. Pick a thumbnail, or use **Use my video** to open a local MP4 or WebM supported by Chrome. The local file stays on your device and is released when you leave Horizon. Select **Rooms** to visit the three earlier rooms.
+3. Press **U** to cycle through the four built-in views in the current group. Choose **Look out** or press **G** to hide the room. Drag to pan and scroll or pinch to zoom. Use **Back** or **G** to return to the operator. **H** toggles the interface.
+4. Press **P** to pause or resume video. Drag the timeline to seek. **M** controls the original music separately. Select the right desk for a live spectrum of the score. Press **Esc** to leave the instrument.
+5. **Morning** and **Night**, or **T**, change the lighting. Press **Home** to return to the entrance. The long recording continues as you change lighting or move around. The current built-in view and long video positions are remembered until the page reloads.
+6. Open **Look out → YouTube & credits** for original releases. The external links need internet access. Detailed attribution is in [CREDITS.md](CREDITS.md).
 
-## Moving windows
+## Window choices
 
-- **P** pauses or resumes the window independently of music and movement. Select **1×** to cycle through 0.75×, 0.5× and full speed. If autoplay is blocked, use the play button.
-- The six silent 1080p video loops are embedded in the HTML. They use footage also published on YouTube, from licensed Wikimedia Commons copies and NASA downloads. The project needs no YouTube player, network access or sign-in. See [CREDITS.md](CREDITS.md) for links and changes.
-- **Morning** and **Night** select different footage in each city. In space, they relight the room while the flight continues. The recordings are time-lapses and a scientific visualisation. They are not live streams.
-- Allow the file to finish loading. The six videos take the collection to about 115 MiB. Desktop Chrome with hardware acceleration is the verified target.
+| Normal speed | Duration | What moves |
+| --- | --- | --- |
+| Charlotte | 3:39 | Night flight among illuminated towers, with edits |
+| Manhattan | 5:01 | Daylight flight between skyscrapers, with edits |
+| Earth from ISS | 15:00 | One continuous orbital pass over the coast and clouds |
+| Hurricane Helene | 10:18 | Views of Earth and station hardware from multiple ISS cameras |
+
+These are recordings. Each plays forward at 1× and restarts at its end. The first two films and the Helene broadcast have corresponding YouTube releases. The continuous Earth shot comes from the NASA library. The app loads silent copies on demand. It adds no time compression. The original drone camera rates are unverified.
+
+**Earlier clips** contains the original short Hong Kong, New York and ISS time-lapses and the Orion visualisation. Here, Morning and Night switch between city recordings. The speed button cycles through 1×, 0.75× and 0.5×. **Original views** includes Victoria Harbour, Earth orbit, Carina and the Milky Way. **B** switches between these two earlier groups when either is active.
 
 ## Controls
 
@@ -53,7 +60,7 @@ npm test
 npm run film
 ```
 
-The tests create `dist/Horizon-Motion.html` and check it offline in Chrome. For just the HTML run `npm run build`. The optional film command exports `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. The interactive controls are in the HTML.
+The tests build `dist/Horizon-Real-Time/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. The new 30-second preview is a separate screen capture of the interactive version.
 
 ## Artwork, music and credits
 

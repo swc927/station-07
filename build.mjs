@@ -1,12 +1,13 @@
 import {recordings} from './tools/media.mjs'
 import {build} from 'esbuild'
-import {mkdir, readFile, writeFile} from 'node:fs/promises'
+import {createReadStream} from 'node:fs'
+import {copyFile, mkdir, readFile, readdir, unlink, writeFile} from 'node:fs/promises'
 const fonts={
  neon:[['Orbitron','orbitron',800],['Space','space-grotesk',600],['Mono','ibm-plex-mono',400]],
  sky:[['Cinzel','cinzel',600],['Manrope','manrope',600],['Cormorant','cormorant-garamond',600]]
 }
 fonts.src=fonts.classic=fonts.neon
-const list=[['neon','Horizon Motion','Video windows','motion.jpg','neon.html'],['classic','Relay 09','Orbital observatory','relay.jpg','neon.html'],['src','Station 07','Signal studio','poster.jpg','page.html'],['sky','Aerie','Sky garden','aerie.jpg','aerie.html']]
+const list=[['neon','Horizon Real Time','Video windows','motion.jpg','neon.html'],['classic','Relay 09','Orbital observatory','relay.jpg','neon.html'],['src','Station 07','Signal studio','poster.jpg','page.html'],['sky','Aerie','Sky garden','aerie.jpg','aerie.html']]
 const choices=await Promise.all(list.map(async ([key,name,desc,jpg])=>[key,name,desc,'data:image/jpeg;base64,'+(await readFile('assets/'+jpg)).toString('base64')]))
 const tools=(await readFile('switcher.html','utf8')).replace('ROOM_OPTIONS',()=>JSON.stringify(choices))
 const rooms={},pool=[],tokens=new Map()
@@ -35,9 +36,29 @@ for(const [i,[dir,name,desc,jpg,template]] of list.entries()){
  .replace('<!--LICENSES-->',()=>'<!--'+licenses+'-->').replace('<!--BUNDLE-->',()=>scripts)
  rooms[dir]=html.replace(/data:[\w./+-]+;base64,[A-Za-z0-9+/]+=*/g,intern)
 }
+const output='dist/Horizon-Real-Time',views=output+'/views'
+const films=['charlotte','manhattan','earth','helene']
+const filmParts={}
+await mkdir(views,{recursive:true})
+// Each 4.5 MiB of MP4 becomes a 6 MiB local script. Leave the original movies embedded.
+for(const file of await readdir(views)){
+ if(films.some(name=>file.startsWith(name+'-'))&&/^[a-z]+-\d+\.js$/.test(file))await unlink(views+'/'+file)
+}
+for(const name of films){
+ const sizes=filmParts[name]=[]
+ for await(const chunk of createReadStream('assets/realtime/'+name+'.mp4',{highWaterMark:4608*1024})){
+  const file=views+'/'+name+'-'+sizes.length+'.js'
+  await writeFile(file,"document.currentScript.accept('"+chunk.toString('base64')+"')\n")
+  sizes.push(chunk.length)
+ }
+ if(!sizes.length)throw Error('Empty recording: '+name)
+}
+for(const file of await readdir('assets/thumbs')){
+ if(file.endsWith('.jpg'))await copyFile('assets/thumbs/'+file,views+'/'+file)
+}
+await copyFile('CREDITS.md',output+'/CREDITS.md')
 const shell=await readFile('collection.html','utf8')
 const library=await recordings()
-const html=shell.replace('/*DATA*/',()=>library+';const pool='+JSON.stringify(pool)+',rooms='+JSON.stringify(rooms).replaceAll('<','\\u003c'))
-await mkdir('dist',{recursive:true})
-await writeFile('dist/Horizon-Motion.html',html)
-console.log('Horizon Motion · four rooms · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB')
+const html=shell.replace('/*DATA*/',()=>library+';const filmParts='+JSON.stringify(filmParts)+',pool='+JSON.stringify(pool)+',rooms='+JSON.stringify(rooms).replaceAll('<','\\u003c'))
+await writeFile(output+'/index.html',html)
+console.log('Horizon Real Time · four rooms · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB entry page · '+Object.values(filmParts).flat().length+' video parts')

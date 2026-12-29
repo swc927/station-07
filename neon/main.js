@@ -1,3 +1,4 @@
+import {installChooser,viewName,clock} from './views.js'
 import {createStage} from './stage.js'
 import {createPlayer} from './audio.js'
 import {species} from './instruments.js'
@@ -8,7 +9,7 @@ import {home,step,jump,sites,stationTarget,near,pathTo,dist,clamp,sin,cos,hypot,
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const world=$('world'),keys=new Set(),active=new Map(),axes={x:0,z:0},body=document.body
 const hero=home(),view=orbit()
-const modal=()=>$('sources').open||$('guide').open||$('analysis').open
+const modal=()=>$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
 const key=k=>Number(keys.has(k))
 const next=()=>new Promise(r=>requestAnimationFrame(r))
 let scene,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
@@ -35,9 +36,21 @@ function stopInput(){
 function straighten(){
  hero.speed=hero.vx=hero.vz=0;cancelWalk();stopInput();$('tooltip').hidden=true
 }
-const worlds=all('[data-env]'),names=['Victoria Harbour','Earth orbit','Carina Nebula','Milky Way','Hong Kong','New York','ISS aurora','Orion Nebula']
-let env=4,lens=null
+let env=parent.savedView??8,lens=null
 const recent=[0,4]
+const timeline=$('timeline')
+timeline.oninput=()=>scene?.movie.seek(+timeline.value)
+function transport(){
+ if(env<8)return
+ const v=scene.movie.progress()
+ timeline.disabled=!v
+ if(v){
+  if(+timeline.max!==v.duration)timeline.max=v.duration
+  if(Math.abs(+timeline.value-v.currentTime)>.07)timeline.value=v.currentTime
+ }
+ const stamp=v?clock(v.currentTime)+' / '+clock(Math.round(v.duration)):body.dataset.footage==='error'?'Unavailable':'Loading…'
+ if($('timecode').textContent!==stamp)$('timecode').textContent=stamp
+}
 function switchSet(set){selectWorld(recent[set])}
 $('videoSet').onclick=()=>switchSet(1)
 $('stillSet').onclick=()=>switchSet(0)
@@ -56,7 +69,7 @@ addEventListener('footage',()=>{
  $('pauseFilm').setAttribute('aria-label',label)
  $('transport').setAttribute('d',play?'M5 2L18 10L5 18Z':'M4 3h4v14H4zm8 0h4v14h-4z')
  const blocked='Select Play to start the window video'
- const failed='Video unavailable. Retry with P or select Original.'
+ const failed=env===12?'Try an MP4 or WebM supported by your browser.':'Video unavailable. Keep the views folder beside index.html and press P to retry.'
  if(state==='blocked')notify(blocked)
  else if(state==='error')notify(failed,5000)
  else if([blocked,failed].includes($('toast').textContent)){
@@ -69,25 +82,28 @@ function setView(look){
  $('windowView').setAttribute('aria-pressed',look)
  $('windowView').querySelector('span').textContent=look?'Back':'Look out'
  $('windowView').title=look?'Back to room (G)':'Unobstructed view (G)'
- lens=look?{pitch:env===1?.104:0,yaw:-.12,fov:[36,58,44,64,50,48,53,51][env]}:null
+ lens=look?{pitch:env===1?.104:0,yaw:-.12,fov:[36,58,44,64,50,48,53,51,51,51,48,50,48][env]}:null
  world.style.cursor=''
  syncCamera()
 }
 function selectWorld(n){
  env=n
- const recorded=n>=4
- recent[Number(recorded)]=n
+ const recorded=n>=4,long=n>=8
+ if(n!==12)parent.savedView=n
+ if(!long)recent[Number(recorded)]=n
+ $('videoSet').hidden=$('stillSet').hidden=long
  $('videoSet').setAttribute('aria-pressed',recorded)
  $('stillSet').setAttribute('aria-pressed',!recorded)
- $('filmSpeed').hidden=$('pauseFilm').hidden=!recorded
- worlds.forEach((b,i)=>{
-  b.hidden=(i>=4)!==recorded
-  b.setAttribute('aria-pressed',i===n)
- })
- $('location').querySelector('span').textContent=names[n]
+ $('filmSpeed').hidden=!recorded||long
+ $('pauseFilm').hidden=!recorded
+ $('position').hidden=!long
+ all('[data-env]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.env===n))
+ $('location').querySelector('span').textContent=$('nowShowing').textContent=viewName(n)
  if(lens)setView(true)
+ if(scene)scene.movie.update(n,window.daylight())
 }
-worlds.forEach((b,n)=>b.onclick=()=>selectWorld(n))
+installChooser(selectWorld,file=>scene.movie.chooseFile(file),straighten)
+selectWorld(env)
 $('windowView').onclick=()=>setView(!lens)
 all('[data-source]').forEach(b=>b.onclick=()=>{
  if($('guide').open)$('guide').close()
@@ -171,7 +187,7 @@ addEventListener('keydown',e=>{
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
  if(e.target.tagName==='INPUT'){
-  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','?','escape'].includes(k))return
+  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','?','escape'].includes(k))return
   world.focus({preventScroll:true})
  }
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
@@ -182,9 +198,10 @@ addEventListener('keydown',e=>{
   else if(lens)setView(false)
   cancelWalk();return
  }
- if(k==='b'){switchSet(Number(env<4));return}
+ if(k==='b'){if(env>=8)$('chooseView').click();else switchSet(Number(env<4));return}
+ if(k==='o'){$('chooseView').click();return}
  if(k==='p'&&env>=4){scene.movie.toggle();return}
- if(k==='u'){selectWorld((env>=4?4:0)+(env+1)%4);return}
+ if(k==='u'){selectWorld(env===12?8:Math.floor(env/4)*4+(env+1)%4);return}
  if(k==='g'){setView(!lens);return}
  if(lens&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','v'].includes(k)){
   setView(false);keys.add(k)
@@ -306,6 +323,7 @@ function frame(ms){
  if(wasScanning&&q>1)notify(species[mode]+' scan complete')
  wasScanning=q<=1
  scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first,window.daylight(),env,!!lens)
+ transport()
  requestAnimationFrame(frame)
 }
 async function main(){
