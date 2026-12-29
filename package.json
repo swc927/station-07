@@ -1,6 +1,6 @@
 {
-  "name": "aerie-sky-garden",
-  "version": "2.0.0",
+  "name": "relay-09",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,10 @@
   "dependencies": {
     "@fontsource/cinzel": "6.0.0",
     "@fontsource/cormorant-garamond": "6.0.1",
+    "@fontsource/ibm-plex-mono": "6.0.1",
     "@fontsource/manrope": "6.0.0",
+    "@fontsource/orbitron": "6.0.0",
+    "@fontsource/space-grotesk": "6.0.1",
     "esbuild": "0.28.2",
     "three": "0.188.0"
   },

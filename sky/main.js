@@ -90,7 +90,7 @@ $('expand').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Fullscreen unavailable in this window')}
 }
 choices.forEach((b,i)=>b.onclick=()=>project(i))
-all('dialog').forEach(d=>{
+all('dialog:not(#roomList)').forEach(d=>{
  d.querySelector('button').onclick=()=>d.close()
  d.onclick=e=>{if(e.target===d)d.close()}
  d.onclose=()=>world.focus({preventScroll:true})

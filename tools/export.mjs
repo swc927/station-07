@@ -4,10 +4,10 @@ import {pathToFileURL} from 'node:url'
 import {spawnSync} from 'node:child_process'
 import {launch} from './browser.mjs'
 
-const raw='dist/render.h264',html='dist/render.html',output='dist/Aerie.mp4'
-const score=process.argv[2]||'assets/sunward.flac'
+const raw='dist/render.h264',html='dist/render.html',output='dist/Relay-09.mp4'
+const score=process.argv[2]||'assets/master.flac'
 await mkdir('dist',{recursive:true})
-const code=(await build({entryPoints:['sky/film.js'],loader:{'.png':'dataurl','.mp3':'dataurl'},bundle:true,minify:true,write:false})).outputFiles[0].text
+const code=(await build({entryPoints:['neon/film.js'],loader:{'.png':'dataurl','.mp3':'dataurl'},bundle:true,minify:true,write:false})).outputFiles[0].text
 await writeFile(html,'<!doctype html><style>*{margin:0}canvas{display:block;width:100%;height:100vh}</style><body><canvas id="world"></canvas><script>'+code+'</script>')
 const browser=await launch()
 try{
@@ -20,7 +20,7 @@ try{
  await p.waitForSelector('body[data-ready]',{state:'attached',timeout:120000})
  await p.evaluate(()=>window.record())
 }finally{await browser.close()}
-const mux=spawnSync('ffmpeg',['-v','error','-y','-fflags','+genpts','-r','24','-i',raw,'-i',score,'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','256k','-movflags','+faststart','-metadata','title=Aerie · Sunward',output],{stdio:'inherit'})
+const mux=spawnSync('ffmpeg',['-v','error','-y','-fflags','+genpts','-r','24','-i',raw,'-i',score,'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','256k','-movflags','+faststart','-metadata','title=Relay 09 · Night Relay',output],{stdio:'inherit'})
 if(mux.status!==0)throw new Error('FFmpeg mux failed')
 const report=spawnSync('ffprobe',['-v','error','-show_streams','-of','json',output],{encoding:'utf8'})
 const [v,a]=JSON.parse(report.stdout).streams

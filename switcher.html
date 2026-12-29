@@ -1,0 +1,82 @@
+<style>
+#roomTools{display:flex;align-items:center;gap:10px;color:#e9f9ff;font:600 13px system-ui,sans-serif;letter-spacing:0}
+#roomTools button{height:39px;padding:0 14px;font:inherit;color:inherit;gap:7px;border:0;border-radius:5px;display:flex;align-items:center;justify-content:center}
+#roomTools button:hover,#destinations button:hover{color:#94f6ff;background-color:#172a3a}
+#roomTools svg{width:18px;height:18px;stroke-width:1.6}
+#chooseRoom,#times{border-radius:7px!important;border:1px solid #b2e7ff45!important;background:#04101eed;backdrop-filter:blur(11px)}
+#times{display:flex;padding:3px}
+#times button{height:33px;padding:0 12px;color:#bbccda}
+#times button[aria-pressed=true]{background:#123344;color:#70f5ff;box-shadow:0 0 0 1px #6de4ff40 inset}
+#times button[data-time="1"][aria-pressed=true]{background:#48311d;color:#ffda87;box-shadow:0 0 0 1px #ffc45b77 inset}
+#roomList{background:#07101cf7;border:1px solid #98daff45;max-width:94vw;width:900px;max-height:90dvh;border-radius:12px;padding:24px;color:#f1fcff;font:15px system-ui,sans-serif}
+#roomList::backdrop{background:#010714aa;backdrop-filter:blur(10px)}
+#roomTitle{display:flex;align-items:center;justify-content:space-between;font-size:25px;font-weight:600;letter-spacing:-.03em;margin-bottom:19px}
+#roomExit{width:34px;height:34px;font:24px system-ui;border:1px solid #badfff66;border-radius:5px}
+#destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#destinations button{border:1px solid #6c8ca250;background:#0f1c2c;display:block;padding:0 0 16px;overflow:hidden;text-align:left;border-radius:7px}
+#destinations img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#destinations button[aria-current=true]{border-color:#55e9ff}
+#destinations b,#destinations span{display:block;padding:0 14px}
+#destinations b{margin-top:14px;font:600 17px system-ui,sans-serif}
+#destinations span{margin-top:5px;color:#a4bbd0;font:12px system-ui,sans-serif}
+@media(max-width:1130px){#roomTools button{padding:0 8px}#times button{padding:0 9px}#roomTools{gap:6px}.track #meter{display:none}#clock{display:none}}
+@media(max-width:972px){#times button span{display:none}#times button{width:35px;padding:0}.track #tune span{display:none}.track{padding:2px;margin:0;width:39px}.track #volume{display:none}}
+@media(max-width:790px) and (min-width:631px){#chooseRoom span{display:none}#roomTools button{height:34px;width:34px}#times button{height:28px;width:32px}}
+@media(max-width:630px){
+ #roomTools{position:absolute;top:48px;left:0;gap:8px}#roomTools button{height:33px;font-size:12px;padding:0 8px}
+ #times button{height:27px;width:auto}#times button span{display:block}#roomTools svg{width:15px;height:15px}
+ #destinations{grid-template-columns:1fr;gap:9px}#destinations img{width:36%;float:left;margin-right:10px}
+ #destinations button{padding:0}#destinations b{margin-top:10px;font-size:15px}#destinations span{font-size:10px;padding:0 3px}
+ #roomList{padding:14px}
+}
+</style>
+<div id="roomTools">
+<button id="chooseRoom" title="Choose room" aria-label="Choose room" aria-haspopup="dialog"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Rooms</span></button>
+<div id="times" role="group" aria-label="Lighting">
+<button data-time="1" aria-label="Morning" title="Morning (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Morning</span></button>
+<button data-time="0" aria-label="Night" title="Night (T)"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round"><path d="M20.8 14.7A9.3 9.3 0 0 1 9.3 3.2a9.25 9.25 0 1 0 11.5 11.5Z"/><path d="M17 3v6m-3-3h6"/></svg><span>Night</span></button>
+</div>
+</div>
+<dialog id="roomList" aria-labelledby="roomLabel"><div id="roomTitle"><span id="roomLabel">Choose a room</span><button id="roomExit" aria-label="Close">×</button></div><div id="destinations"></div></dialog>
+<script>
+(()=>{
+ const tools=document.getElementById('roomTools'),header=document.querySelector('header')
+ header.insertBefore(tools,header.children[1])
+ const current=document.body.dataset.room
+ const dialog=document.getElementById('roomList'),choices=document.querySelectorAll('#times button')
+ let target=Number(current==='sky'),from=target,start=0
+ window.daylight=()=>{
+  const u=Math.min(1,(performance.now()-start)/1450)
+  return from+(target-from)*u*u*(3-2*u)
+ }
+ function setLight(n){
+  from=window.daylight();start=performance.now();target=n
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)from=target
+  choices.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.time)===n))
+  document.body.dataset.time=n?'morning':'night'
+ }
+ setLight(target)
+ choices.forEach(b=>b.onclick=()=>setLight(Number(b.dataset.time)))
+ addEventListener('keydown',e=>{
+  if(dialog.open){e.stopImmediatePropagation();return}
+  if(e.key.toLowerCase()==='t'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+   setLight(1-target);e.stopImmediatePropagation()
+  }
+ },true)
+ document.getElementById('chooseRoom').onclick=()=>{
+  window.dispatchEvent(new Event('blur'))
+  dialog.showModal()
+ }
+ document.getElementById('roomExit').onclick=()=>dialog.close()
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+ dialog.onclose=()=>document.getElementById('world').focus()
+ for(const [key,title,text,src] of ROOM_OPTIONS){
+  const btn=document.createElement('button')
+  const im=new Image(),name=document.createElement('b'),desc=document.createElement('span')
+  im.alt='';im.src=src;name.textContent=title;desc.textContent=current===key?'Current room':text
+  btn.append(im,name,desc);btn.dataset.room=key;btn.setAttribute('aria-current',current===key)
+  btn.onclick=()=>{if(current===key)dialog.close();else parent.postMessage({room:key},'*')}
+  document.getElementById('destinations').append(btn)
+ }
+})()
+</script>

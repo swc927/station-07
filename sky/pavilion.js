@@ -8,10 +8,10 @@ function vault(scene,renderer){
  tex.colorSpace=T.SRGBColorSpace
  tex.wrapS=T.MirroredRepeatWrapping
  const sky=new T.ShaderMaterial({
-  uniforms:{atlas:{value:tex}},side:T.BackSide,depthWrite:false,
+  uniforms:{atlas:{value:tex},day:{value:1}},side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`
-  varying vec3 v;uniform sampler2D atlas;
+  varying vec3 v;uniform sampler2D atlas;uniform float day;
   void main(){
    vec3 dir=normalize(v);
    float a=atan(dir.x,-dir.z);
@@ -21,7 +21,11 @@ function vault(scene,renderer){
    vec3 c=texture2D(atlas,vec2(s,t)).rgb;
    c=mix(c,vec3(.175,.178,.56),smoothstep(.88,1.32,t));
    c=mix(c,vec3(.79,.59,.65),smoothstep(.0,.42,-t));
-   gl_FragColor=vec4(c*vec3(1.04,.97,1.13),1.);
+   vec2 q=vec2(a,h)*277.;
+   vec2 sp=fract(q)-.5;
+   float star=step(.996,fract(sin(dot(floor(q),vec2(25.56,11.45)))*15323.45))*(1.-smoothstep(.0,.245,length(sp)));
+   vec3 night=c*vec3(.049,.068,.197)+vec3(.003,.008,.034)+smoothstep(.2,.39,h)*star;
+   gl_FragColor=vec4(mix(night,c*vec3(1.04,.97,1.13),day),1.);
   }`
  })
  const sphere=mesh(scene,new T.SphereGeometry(114,80,48),sky,0,2.25,0)
@@ -41,9 +45,20 @@ function vault(scene,renderer){
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.017;sun.shadow.bias=-.00015;sun.shadow.radius=3.1
  scene.add(sun)
  const fill=new T.DirectionalLight(0xd1bcff,1.03);fill.position.set(1,1,2);scene.add(fill)
- scene.add(new T.HemisphereLight(0xfff1e1,0xac7cd2,.51))
+ const ambient=new T.HemisphereLight(0xfff1e1,0xac7cd2,.51);scene.add(ambient)
  const heart=new T.PointLight(0xe490ff,6.4,5.3,2);heart.position.set(0,1.28,0);scene.add(heart)
- return tex
+ const moon=new T.Color(0x76bbff),daytime=new T.Color(0xffe4b8)
+ const lamps=[-1,1].map(sign=>{
+  const light=new T.PointLight(0xff9b60,0,6.1,2);light.position.set(sign*4.8,2.24,-1.5);scene.add(light);return light
+ })
+ return {tex,update(){
+  const d=window.daylight?.()??1
+  sky.uniforms.day.value=d
+  scene.environmentIntensity=.09+.47*d
+  sun.color.lerpColors(moon,daytime,d);sun.intensity=.92+2.88*d;fill.intensity=.23+.8*d
+  ambient.intensity=.138+.372*d;heart.intensity=8.2-d*1.8
+  lamps.forEach(l=>l.intensity=10.5*(1-d))
+ }}
 }
 
 function compass(c,w){
@@ -182,5 +197,5 @@ export function pavilion(scene,renderer){
   mesh(h,new T.OctahedronGeometry(.056),star,1.33,0,0)
  }
  bake(a)
- return {ready:()=>!!tex.image,update(t){a.rotation.y=-t*.19}}
+ return {ready:()=>!!tex.tex.image,update(t){tex.update();a.rotation.y=-t*.19}}
 }

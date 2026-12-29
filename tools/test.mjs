@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
 import {pathToFileURL} from 'node:url'
 import {launch} from './browser.mjs'
-import {home,sites,stationTarget,near,step,jump,pathTo,dist,boundary,place} from '../sky/motion.js'
-import {orbit,follow} from '../sky/camera.js'
-import {analyserBands} from '../sky/fft.js'
-import {reel} from '../sky/reel.js'
+import {home,sites,stationTarget,near,step,jump,pathTo,dist,boundary,place} from '../neon/motion.js'
+import {orbit,follow} from '../neon/camera.js'
+import {analyserBands} from '../neon/fft.js'
+import {reel} from '../neon/reel.js'
 const check=p=>{
  assert(Math.hypot(p.x,p.z)<boundary+.00001)
  for(const o of sites)assert(dist(p,o)>=o.r-.0001,'equipment collision')
@@ -42,65 +42,88 @@ for(let j=0;j<32;j++)for(let i=0;i<32;i++){
  const a=Math.PI*i/16,r=2.09+5.51*(i%5)/4
  const p=place({...home(),x:Math.cos(a)*r,z:Math.sin(a)*r})
  view.yaw=Math.PI*j/16;follow(cam,p,view);cam.updateMatrixWorld()
+ assert(cam.position.y<=4.39&&Math.hypot(cam.position.x,cam.position.z)<=8.041,'camera left room')
+ for(const pitch of [-.21,.92,1.14]){
+  follow(cam,{...p,air:true,y:.99},{...view,pitch,range:6.4})
+  assert(cam.position.y<=4.39&&Math.hypot(cam.position.x,cam.position.z)<=8.041,'jump camera left room')
+ }
+ follow(cam,p,view);cam.updateMatrixWorld()
  const pt=new Vector3(p.x,.98,p.z).project(cam)
  max=Math.max(max,Math.abs(pt.x),Math.abs(pt.y))
  assert(Number.isFinite(pt.x)&&Math.abs(pt.z)<1)
 }
 assert(max<.95,'player off screen')
 for(let i=0;i<2160;i++){
- const {p,shot}=reel(i/24)
- check(p);assert(shot.every(Number.isFinite))
+ const {p,shot,day}=reel(i/24)
+ check(p);assert(shot.every(Number.isFinite));assert(day>=0&&day<=1)
 }
 const b=analyserBands({frequencyBinCount:1024,getFloatFrequencyData(v){v.fill(-100);v[32]=-17}},48000)()
 assert.equal(b.peakHz,750)
 console.log('PASS walk, sprint, jump, landing, 96 routes, 1024 camera bearings and positions, film, FFT calibration')
 const browser=await launch()
 try{
- const p=await browser.newPage({viewport:{width:1440,height:810}})
+ const page=await browser.newPage({viewport:{width:1440,height:810}})
  const errors=[],net=[]
- p.on('pageerror',e=>errors.push(e.message))
- p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180))})
- p.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url())})
- p.setDefaultTimeout(12500)
- await p.context().setOffline(true)
- await p.goto(pathToFileURL('dist/Aerie.html').href,{waitUntil:'commit'})
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180))})
+ page.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url())})
+ page.setDefaultTimeout(26000)
+ await page.context().setOffline(true)
+ await page.goto(pathToFileURL('dist/Relay-09.html').href,{waitUntil:'commit'})
+ const p=await (await page.waitForSelector('#room')).contentFrame()
  await p.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
- const press=k=>p.keyboard.press(k),click=s=>p.locator(s).click()
- const shot=async(name,ms=160)=>{await p.waitForTimeout(ms);await p.screenshot({path:'dist/'+name+'.jpg',quality:94})}
- await shot('start',900)
+ const press=k=>page.keyboard.press(k),click=s=>p.locator(s).click()
+ const shot=async(name,ms=160)=>{await p.waitForTimeout(ms);await page.screenshot({path:'dist/'+name+'.jpg',quality:94})}
+ async function checkRoom(id){
+  await p.waitForSelector('body[data-room='+id+'][data-ready]',{state:'attached',timeout:70000})
+  const first=id==='sky'?'morning':'night'
+  await shot(id+'-'+first,1000)
+  assert.equal(await p.getAttribute('body','data-time'),first)
+  await click('[data-time="'+(id==='sky'?0:1)+'"]')
+  const dst=id==='sky'?0:1
+  await p.waitForFunction(d=>window.daylight()===d,dst)
+  await shot(id+'-'+(id==='sky'?'night':'morning'),310)
+  await press('t')
+  await p.waitForFunction(d=>window.daylight()===d,1-dst)
+  console.log('PASS lighting switch and shortcut on '+id)
+ }
+ await checkRoom('neon')
+ await press('h');await shot('clean-night')
+ await press('t');await p.waitForFunction(()=>window.daylight()===1);await shot('clean-day')
+ await press('h');await press('t');await p.waitForFunction(()=>window.daylight()===0)
  await press('m');await p.waitForSelector('#tune[aria-pressed=true]')
  await p.locator('#tune').hover()
  await p.locator('#loudness').focus()
  await press('ArrowLeft')
  assert.equal(await p.locator('#loudness').inputValue(),'62')
- await p.keyboard.down('w')
- await p.waitForSelector('#act:not([hidden])');await p.keyboard.up('w')
+ await page.keyboard.down('w')
+ await p.waitForSelector('#act:not([hidden])');await page.keyboard.up('w')
  await shot('walk')
  await press('Space');await shot('jump',375)
  await p.waitForSelector('#act:not([hidden])')
  await press('e');await p.waitForSelector('[data-mode="1"][aria-pressed=true]')
- await shot('lotus',1430)
+ await shot('frequency',1430)
  await press('Home')
- await p.mouse.click(1126,292);await p.waitForSelector('#analysis[open]')
+ await page.mouse.click(1126,292);await p.waitForSelector('#analysis[open]')
  assert.match(await p.innerText('#heading'),/Acoustic/)
  await shot('spectrum',310)
  const signal=()=>p.evaluate(()=>document.querySelector('#readout canvas').toDataURL().slice(-17000))
  const a=await signal();await p.waitForTimeout(270);assert.notEqual(a,await signal())
  await press('Escape');await press('Home')
- await p.mouse.click(283,307);await p.waitForSelector('#analysis[open]')
- assert.match(await p.innerText('#heading'),/Field notes/)
+ await page.mouse.click(283,307);await p.waitForSelector('#analysis[open]')
+ assert.match(await p.innerText('#heading'),/Radar scope/)
  await press('Escape');await press('Home')
- await click('[data-mode="2"]');await press('f');await shot('orrery',1800)
+ await click('[data-mode="2"]');await press('f');await shot('terrain',1800)
  await press('v');await p.waitForSelector('#perspective[aria-pressed=true]');await shot('first')
  await press('v');await press('h');assert(await p.locator('body.clear').count());await press('h')
- await p.mouse.move(420,390);await p.mouse.down();await p.mouse.move(1012,400,{steps:14});await p.mouse.up()
- await p.mouse.wheel(0,100);await shot('turn')
+ await page.mouse.move(420,390);await page.mouse.down();await page.mouse.move(1012,400,{steps:14});await page.mouse.up()
+ await page.mouse.wheel(0,100);await shot('turn')
  await press('Home');await press('1')
  await click('#help');await p.waitForSelector('#guide[open]');await press('Escape')
  await press('m');await p.waitForSelector('#tune[aria-pressed=false]')
  console.log('PASS offline launch, live spectrum, walking, jump, interaction, both instrument dialogs, three models, scan, orbit, first person and reset')
  for(const [width,height] of [[1440,810],[1280,720],[1120,732],[1024,600],[844,390],[768,800],[390,844],[360,720]]){
-  await p.setViewportSize({width,height});await p.waitForTimeout(220)
+  await page.setViewportSize({width,height});await p.waitForTimeout(220)
   const ok=await p.evaluate(()=>{
    const visible=e=>e.getBoundingClientRect().width>0
    const rects=[...document.querySelectorAll('header button,.picks button,.hotkey,.touch button,#pad,.brand')].filter(visible).map(o=>o.getBoundingClientRect())
@@ -109,21 +132,50 @@ try{
   assert(ok,'controls overlap at '+width)
   if(width===390||width===844)await shot('layout-'+width)
  }
- await p.mouse.move(74,640);await p.mouse.down();await p.mouse.move(73,604)
- await p.waitForSelector('#act:not([hidden])');await p.mouse.up()
+ await page.mouse.move(74,640);await page.mouse.down();await page.mouse.move(73,604)
+ await p.waitForSelector('#act:not([hidden])');await page.mouse.up()
  await click('#leap');await shot('pad-hop',330)
  assert.deepEqual(net,[]);assert.deepEqual(errors,[])
  console.log('PASS eight layouts and movement pad, no external requests or browser errors')
- await p.close()
- const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
- phone.on('pageerror',e=>errors.push(e.message))
- await phone.context().setOffline(true)
- phone.setDefaultTimeout(20000)
- await phone.goto(pathToFileURL('dist/Aerie.html').href,{waitUntil:'commit'})
+ await page.setViewportSize({width:1440,height:810})
+ await press('Home');await press('1')
+ await click('#chooseRoom');await shot('room-menu',270);await press('Escape')
+ await p.waitForSelector('#roomList',{state:'hidden'})
+ for(const id of ['src','sky','neon']){
+  await click('#chooseRoom');await click('#destinations button[data-room='+id+']')
+  if(id==='neon'){
+   await p.waitForSelector('body[data-room=neon][data-ready]',{state:'attached',timeout:70000})
+  }else{
+   await checkRoom(id)
+   if(id==='src'){
+    await click('[data-cam="1"]');await shot('original-desk',1100)
+    await click('#play');await p.waitForSelector('#play[aria-pressed=true]')
+    await click('#play')
+   }else{
+    await press('v');await p.waitForSelector('#perspective[aria-pressed=true]')
+    await press('m');await p.waitForSelector('#tune[aria-pressed=true]')
+    await press('m')
+   }
+  }
+ }
+ assert.deepEqual(net,[]);assert.deepEqual(errors,[])
+ console.log('PASS three rooms offline and return to the new room')
+ await page.close()
+ const device=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+ device.on('pageerror',e=>errors.push(e.message))
+ await device.context().setOffline(true)
+ device.setDefaultTimeout(20000)
+ await device.goto(pathToFileURL('dist/Relay-09.html').href,{waitUntil:'commit'})
+ const phone=await (await device.waitForSelector('#room')).contentFrame()
  await phone.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
+ await phone.locator('#chooseRoom').tap()
+ await device.screenshot({path:'dist/rooms-touch.jpg',quality:94})
+ await phone.locator('#roomExit').tap()
+ await phone.locator('[data-time="1"]').tap()
+ await phone.waitForFunction(()=>window.daylight()===1)
  await phone.locator('[data-mode="1"]').tap()
  await phone.waitForSelector('[data-mode="1"][aria-pressed=true]')
- const touch=await phone.context().newCDPSession(phone)
+ const touch=await device.context().newCDPSession(device)
  const slide=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points})
  const pad=await phone.locator('#pad').boundingBox()
  const x=pad.x+pad.width/2,y=pad.y+pad.height/2
@@ -135,10 +187,10 @@ try{
  await phone.locator('#leap').tap()
  await phone.waitForSelector('#act',{state:'hidden'})
  await phone.waitForSelector('#act:not([hidden])')
- await phone.setViewportSize({width:844,height:390})
+ await device.setViewportSize({width:844,height:390})
  await phone.locator('#reset').tap()
  await phone.waitForTimeout(250)
- await phone.screenshot({path:'dist/landscape-touch.jpg',quality:94})
+ await device.screenshot({path:'dist/landscape-touch.jpg',quality:94})
  await phone.locator('#perspective').tap()
  await phone.waitForSelector('#perspective[aria-pressed=true]')
  assert.deepEqual(errors,[])

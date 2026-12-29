@@ -1,40 +1,44 @@
-# Aerie · Sky Garden handover
+# Night Shift recovery guide
 
 ## Current state
 
-Version 2.0.0 lives on `feature/aerie-sky-garden` in the private `swc927/station-07` repository. The original Station 07 is preserved on `main` at `32ead31`. Use `git log -1 --oneline` on the feature branch for the current Aerie revision.
+The private repository is `swc927/station-07`. Check out `feature/neon-observatory` for version 3.0.0. Run `git log -1 --oneline` for the latest revision. Keep both earlier recovery points available.
 
-The delivery is local. It includes a self-contained interactive HTML file, a preview image, a 90-second film, two audio formats and an archive of this branch. There is no hosted deployment, server, account setup or runtime API. The project has no connection to the public Marina Bay site.
+| Version | Branch | Recovery point |
+| --- | --- | --- |
+| Relay 09 and the collection | feature/neon-observatory | Current branch tip |
+| Aerie | feature/aerie-sky-garden | 9f5b634 |
+| Station 07 | main | 32ead31 |
 
-## Design and behavior
+The deliverables are local, with private source recovery only. No public deployment, operating system changes, backend, credentials or user account are needed. The separate Marina Bay project is unchanged.
 
-The new environment is a circular glasshouse with a compass floor, ivory ceramic, brass ribs, planted beds and a violet projector. The original little explorer wears a saffron scarf and carries a seed capsule. The default camera keeps the whole character in view. First person is available for close inspection. The distant islands are a sky texture. Traversal stays inside the garden.
+## Design
 
-The music starts on a user gesture. Sound supplied the new instrumental recording. The 90-second loop blends the continuation of a 94-second take into the opening over three seconds. The lossless stereo loop is in `assets/sunward.flac`. The browser uses its MP3 counterpart. The left display simulates morphology. The right display measures the decoded music before volume control. Its visual intensity is a scaled average of band levels. It does not measure sound pressure.
+Relay 09 brings the earlier studio's instrument detail and music into a free-roaming environment. It has its own armoured operator, two interactive desks, a central projection system, a glass observation deck and a rear service wall. Switching to morning fades the rain and neon, changes the skyline exposure and light sources, and alters the reflections and shadows. The same controls also relight the two earlier rooms in the collection. The original standalone versions are preserved separately.
 
-## Code map
+## Architecture
 
-- `build.mjs` bundles the app, poster, fonts, notices, panorama and music into one HTML file.
-- `sky/main.js` joins the keyboard, touch stick, pointer navigation and exhibit dialogs to a single animation loop. Manual movement cancels a queued route. Reset updates the camera matrix immediately so a click in the same frame uses the new view.
-- `sky/motion.js` uses metres, Y up and local forward along negative Z. It handles substeps, collision radii, a visibility graph, jumping and nearest exhibit selection. `sky/camera.js` keeps the camera inside the pavilion and raises it near obstacles.
-- `sky/explorer.js` animates joints, the scarf and the backpack. Ground distance controls the gait. `sky/garden.js`, `sky/pavilion.js` and `sky/kit.js` build the setting. `sky/stage.js` handles lighting, shadows, glow, picking and rendering.
-- `sky/projection.js` animates the three models. `sky/instruments.js` paints the two display textures and enlarged readouts. `sky/audio.js` and `sky/fft.js` use a 2048-point Web Audio analyser. `sky/aerie.html` and `sky/icons.js` contain controls and artwork.
-- `sky/reel.js` describes nine ten-second shots. `sky/film.js` samples the music and scene at 24 fps. `tools/export.mjs` encodes with Chrome, muxes with FFmpeg and checks duration and frame count. The film and interactive editions share the models and renderer.
+- `build.mjs` bundles the three entry points with esbuild, fonts and licenses. It stores repeated media data once in a shared array. `collection.html` expands one room into a local frame at a time. Navigation accepts known room keys only from that frame. The selected room starts with a fresh renderer and its default lighting.
+- `switcher.html` inserts the room menu and time controls into each header. The lighting value interpolates over 1.45 seconds. A new choice starts from the current value. Reduced-motion mode changes light immediately.
+- `neon/main.js` integrates keyboard, click-to-walk, a touch stick, camera control, audio and analysis dialogs. `motion.js` uses metres, Y up, forward along negative Z and small simulation steps. A visibility graph routes the player around equipment. Keyboard or stick input cancels a route. `camera.js` lifts over obstacles and caps the camera below the ceiling. `explorer.js` articulates the operator according to actual ground travel and vertical motion.
+- `neon/chamber.js` builds the glass bays, projector, layered floor, reflector and lighting. `city.js` projects the matching morning and night panoramas and animates the glass, rain and air traffic. `bays.js` builds the server wall, cooling systems and airlock. `stage.js` coordinates shadows, tone mapping, bloom, ray picking and rendering.
+- `neon/instruments.js` models the two desks and attaches the display canvases. `telemetry.js` paints radar, signal and terrain. `holo.js` projects land, frequency ribbons and elevation contours. `audio.js` and `fft.js` feed a 2048-point Web Audio analyser into 128 bands. The music source is analysed before output gain.
+- `src/` contains Station 07. Its updated room shader uses the dawn panorama by day and the original rainy skyline at night. Its clock follows simulated station time. `sky/` contains Aerie with the star field and lantern lighting. Both retain their own controls and cameras.
+- `neon/reel.js` and `neon/film.js` animate nine camera shots, sampling the music at 24 fps. `tools/export.mjs` uses Chrome WebCodecs for video and FFmpeg to mux the score from `assets/master.flac`. The film follows the same lighting model as live play.
 
-## Rebuild and verify
+## Restore and test
 
-1. Check out `feature/aerie-sky-garden`. Run `npm ci` with the lockfile and `npm test`. The latter builds and then runs `tools/test.mjs`. Supply a local Chrome executable via `CHROME_PATH` if necessary. The Apple silicon helper in `tools/browser.mjs` runs Chrome natively under a translated Node process.
-2. Open `dist/Aerie.html` in Chrome. Move with WASD, run with Shift and jump with Space. Press M and click the right instrument, then Esc and Home. Click the left instrument. Exercise V, 1–3 and F. See the README for the complete control list.
-3. With FFmpeg and FFprobe on PATH, run `npm run film`. Review `dist/Aerie.mp4` and verify a full decode with `ffmpeg -v error -i dist/Aerie.mp4 -f null -`.
-4. Use `git archive --format=zip --prefix=Aerie/ --output=Aerie-Source.zip HEAD` for a source package. Keep renders, dependency folders and temporary captures outside Git.
+1. Install dependencies with `npm ci` from this branch. Use desktop Chrome or set `CHROME_PATH` to the Chrome executable. The browser helper handles translated Node on Apple silicon.
+2. Run `npm test`. This rebuilds the offline HTML and runs `tools/test.mjs`. Check captures in `dist/` including both times, each projection, the camera turn and room menu.
+3. Test manually by playing music, selecting each desk, changing time while walking, switching rooms, then returning to Relay 09. The keyboard shortcuts are in the README.
+4. With FFmpeg and FFprobe on PATH run `npm run film`. Check a full decode with `ffmpeg -v error -xerror -i dist/Relay-09.mp4 -f null -`. The target is 2,160 frames and 90 seconds of stereo audio. Use `git archive --format=zip --prefix=Relay-09/ --output=Relay-09-Source.zip HEAD` to package the tested source.
 
 ## Verification and limits
 
-- Chrome offline checks cover both screens, all three projections, live spectrum changes, manual movement, jumping, mouse orbit, camera modes, the touch pad and eight viewport sizes. The touch test uses an emulated phone, including a landscape check.
-- Motion tests cover 96 paths to the instruments and plinth, 1,024 camera and position combinations, walk and sprint speeds, the jump apex, landing and all film poses. The FFT test locates a known 750 Hz bin at 48 kHz.
-- The 90-second export has 2,160 frames and stereo sound. Review included sample frames across all nine shots and playback of the encoded audio.
-- Desktop Chrome is the verified target. Physical mobile devices, other browsers and lower-end GPUs remain unverified. Scenery outside the rail is decorative. Movement and settings reset on reload.
+The test suite checks 96 routes, 1,024 camera positions and bearings with additional high and low camera angles during jumps, walk and sprint speeds, landing, film poses and a known FFT bin. Browser checks cover offline operation, eight viewport sizes, time selection, both desks, keyboard and touch movement, camera modes, playback, navigation and return to the initial room.
+
+Chrome desktop is the verified target. Touch is emulated. Physical phones and other browsers remain unverified. The skyline and remote clouds are environmental imagery. The airlock is decorative. Lighting is art-directed. Time selection is independent of the system clock. The film is a separate preview, and switching rooms resets movement, track position and time selection.
 
 ## Next actions
 
-For a wider release, check touch performance on physical phones first, then decide whether to promote this branch. Keep the original recovery point and private visibility in place until a release is requested.
+Before any wider release, profile the level on physical phones, particularly reflection cost and initial shader compilation. Preserve the source branches and private visibility unless publication is requested.
