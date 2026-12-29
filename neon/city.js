@@ -1,46 +1,55 @@
 import * as T from 'three'
-import night from '../assets/towers.png'
-import morning from '../assets/dawn.png'
-import outer from '../assets/skyline.png'
-import {pi,tau,random,mesh,group,plane,box,cyl,glow,metal,bake} from './kit.js'
+import night from '../assets/harbour-night.jpg'
+import morning from '../assets/harbour-day.jpg'
+import {pi,mesh,group,plane} from './kit.js'
+import {foreground} from './foreground.js'
+import {universe} from './universe.js'
 
-// Project distant skyline in bearing space. Independent geometry supplies window rain and nearby traffic.
-export function city(scene){
- const tex=[night,morning,outer].map(url=>{
+// The far harbour subtends about 135 degrees. Keep camera translation for nearby roofs.
+export function city(parent){
+ const scene=group(parent),rain=group(scene),roofs=foreground(scene),space=universe(parent)
+ const tex=[night,morning].map(url=>{
   const t=new T.TextureLoader().load(url)
   t.wrapS=T.MirroredRepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
  })
- const u={sides:{value:tex[2]},night:{value:tex[0]},dawn:{value:tex[1]},time:{value:0},day:{value:0}}
+ const u={night:{value:tex[0]},dawn:{value:tex[1]},time:{value:0},day:{value:0}}
  const sky=new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,
  vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`
- varying vec3 v;uniform sampler2D night,dawn,sides;uniform float time,day;
+ varying vec3 v;uniform sampler2D night,dawn;uniform float time,day;
+ // Fit across 216 corresponding patches in the two Lugard Road photographs.
+ vec2 registered(vec2 st){
+  float u=st.x-.5,v=st.y-.5;
+  return st+(vec2(-11.36,6.18)+u*vec2(-1.39,-10.92)+v*vec2(-.65,1.65)
+    +u*u*vec2(47.62,-5.13)+v*v*vec2(.57,3.72)+u*v*vec2(7.40,30.46))/vec2(3840.,1277.);
+ }
+ float inlet(vec2 uv,vec2 center,vec2 span){return 1.-smoothstep(.64,1.,length((uv-center)/span));}
  void main(){
   vec3 d=normalize(v);
-  float a=atan(d.x,-d.z)-.105;
+  float a=atan(d.x,-d.z)-.12;
   float h=atan(d.y,length(d.xz));
-  float x=clamp(a,-1.04,1.04)/2.08;
-  if(abs(a)>1.04)x+=sign(a)*(abs(a)-1.04)/3.85;
-  vec2 st=vec2(.5+x,.532+h*1.31);
-  float lod=.96+smoothstep(.68,1.6,abs(a))*.65;
-  vec3 n=textureLod(night,st,lod).rgb;
-  vec3 m=textureLod(dawn,st,lod).rgb;
-  // Fade to a second district before the signs would repeat in the side windows.
-  float side=smoothstep(1.07,1.39,abs(a));
-  vec3 farCity=textureLod(sides,vec2(.5+a*.166,.475+h),.82).rgb;
-  n=mix(n,farCity*vec3(.95,.84,1.15),side);
-  vec3 dayCity=textureLod(dawn,vec2(.5+a*.081,.484+h*.89),.95).rgb;
-  m=mix(m,dayCity,side);
-  float neon=smoothstep(.23,.7,n.r-n.g)*(.72+.22*sin(time*2.15+a*23.));
-  n=n*vec3(.54,.56,.68)+vec3(.92,.01,.15)*neon;
-  vec3 c=mix(n,m*1.31,day);
-  vec3 top=mix(vec3(.017,.021,.09),vec3(.24,.53,.95),day);
-  vec3 canyon=mix(vec3(.004,.009,.036),vec3(.19,.22,.32),day);
-  c=mix(c,top,smoothstep(.89,1.21,st.y));
-  c=mix(c,canyon,1.-smoothstep(-.28,.1,st.y));
+  float outer=smoothstep(.97,1.90,abs(a));
+  vec2 st=vec2(.5+a/(2.38+outer*.49),.51+h*1.265+outer*.14);
+  float water=inlet(st,vec2(.685,.675),vec2(.072,.103))+inlet(st,vec2(.35,.579),vec2(.109,.041))
+             +inlet(st,vec2(.164,.499),vec2(.075,.124));
+  float ripples=sin(st.y*595.+sin(time*1.2+st.x*57.)+time*.61)+sin(st.y*1597.-time*1.51+st.x*84.);
+  st.x+=.00055*ripples*water;
+  vec3 n=texture2D(night,st,-.32).rgb;
+  vec3 m=texture2D(dawn,registered(st),-.32).rgb;
+  // Retain the warm window lights while letting the harbour go blue in shadow.
+  float lamps=smoothstep(.17,.88,max(n.r,n.g));
+  n=n*(vec3(.44,.58,.91)+lamps*vec3(1.08,.87,.61));
+  m=m*vec3(1.43,1.22,1.08)+vec3(.024,.017,.011);
+  vec3 c=mix(n,m,day);
+  float sky=smoothstep(.908,1.004,st.y);
+  vec3 top=mix(vec3(.056,.077,.16),vec3(1.22,1.25,1.36),day);
+  top=mix(top,mix(vec3(.0022,.007,.028),vec3(.16,.42,.92),day),smoothstep(.93,1.66,st.y));
+  c=mix(c,top,sky);
+  c=mix(c,mix(vec3(.006,.013,.032),vec3(.13,.16,.22),day),1.-smoothstep(.01,.115,st.y));
+  c+=vec3(.36,.181,.052)*day*exp(-length((st-vec2(.229,1.06))*vec2(8.,4.5)));
   gl_FragColor=vec4(c,1.);
  }`})
- const sphere=mesh(scene,new T.SphereGeometry(86,100,48),sky,0,1.43,0);sphere.renderOrder=-15
+ const sphere=mesh(scene,new T.SphereGeometry(510,112,56),sky,0,1.43,0);sphere.renderOrder=-15
  const glass=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:u,
  vertexShader:`varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform float time,day;varying vec2 v;
@@ -62,36 +71,18 @@ export function city(scene){
   float beads=(1.-smoothstep(.042,.062,drop))*(.36+smoothstep(.014,.057,drop));
   float trail=(1.-smoothstep(.0,.017,abs(a.x)))*smoothstep(.0,.04,a.y)*(1.-smoothstep(.0,.61,a.y));
   float alpha=(beads+.38*trail)*smoothstep(.3,.93,k)*.37+.19*curtain(v,0.)+.1*curtain(v*1.52,2.);
-  gl_FragColor=vec4(.4,.68,.89,alpha*(.74-day*.68));
+  gl_FragColor=vec4(.4,.68,.89,alpha*(.41-day*.40));
  }`})
  for(let j=-5;j<=5;j++){
-  const g=group(scene,0,0,0,j*pi/8)
-  plane(g,glass,0,2.63,-8.715,3.48,4.48)
+  const g=group(rain,0,0,0,j*pi/8)
+  plane(g,glass,0,3.80,-8.715,3.48,6.44)
  }
- const fleet=[]
- const rng=random(821)
- const hull=metal(0x354054,.4,.57),dark=metal(0x121523,.33,.43),tail=glow(0xff0f36,4),lamp=glow(0xb3f6ff,5)
- for(let k=0;k<4;k++){
-  const lane=group(scene,0,0,0,(k%2?1:-1)*(.2+k*.36))
-  const cars=group(lane)
-  for(let j=0;j<18;j++){
-   const g=group(cars,j*14+(j%3)*1.1,rng()*.28,-rng()*.52)
-   box(g,hull,0,0,0,1.63,.24,.52,.09)
-   box(g,dark,.09,.148,0,.96,.161,.42,.075)
-   for(let m of [-1,1]){
-    box(g,tail,-.8,0,m*.172,.09,.08,.108)
-    box(g,lamp,.782,.014,m*.185,.109,.047,.11)
-    box(g,dark,-.306,-.038,m*.263,.73,.136,.113,.044)
-   }
-   box(g,tail,-.913,-.014,0,.23,.014,.42)
+ return {ready:()=>tex.every(t=>t.image)&&space.ready(),update(t,day,env,outside){
+  scene.visible=env===0;rain.visible=!outside
+  space.update(t,day,env)
+  if(scene.visible){
+   u.time.value=t;u.day.value=day
+   roofs.update(t,day)
   }
-  bake(cars);fleet.push(cars)
- }
- return {ready:()=>tex.every(t=>t.image),update(t,day){
-  u.time.value=t;u.day.value=day
-  fleet.forEach((o,k)=>{
-   o.position.set((t*(3.5+k*.7)+12*k)%42-147,[5.64,1.31,8.35,-2.13][k],-26-k*3.5)
-   // The six craft are replaced as a group beyond the glass.
-  })
  }}
 }

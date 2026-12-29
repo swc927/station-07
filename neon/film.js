@@ -16,9 +16,9 @@ async function start(){
  await ctx.startRendering()
  console.log('FFT',all.length,Math.max(...all[22]))
  const feed=(t,v)=>{
-  const {shot,p,mode,scan,day}=reel(t)
+  const {shot,p,mode,scan,day,env,outside}=reel(t)
   pose(scene.camera,...shot)
-  scene.render(t,p,v,mode,scan,null,false,day)
+  scene.render(t,p,v,mode,scan,null,false,day,env,outside)
  }
  while(!scene.ready())await new Promise(r=>requestAnimationFrame(r))
  feed(0,bins)
@@ -26,7 +26,7 @@ async function start(){
 
  window.record=async()=>{
   let chunks=[],error=null
-  const config={codec:'avc1.640028',height:canvas.height,width:canvas.width,bitrate:15500000,framerate:fps,avc:{format:'annexb'},hardwareAcceleration:'prefer-hardware',latencyMode:'realtime'}
+  const config={codec:'avc1.640028',height:canvas.height,width:canvas.width,bitrate:19300000,framerate:fps,avc:{format:'annexb'},hardwareAcceleration:'prefer-hardware',latencyMode:'realtime'}
   const check=await VideoEncoder.isConfigSupported(config);console.log('Config',check.supported,canvas.width,canvas.height)
   if(!check.supported)config.hardwareAcceleration='no-preference'
   const encoder=new VideoEncoder({output:chunk=>{let b=new Uint8Array(chunk.byteLength);chunk.copyTo(b);chunks.push(b)},error:e=>{error=e}})

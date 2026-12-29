@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Relay 09 · Night Shift</title>
+<title>Horizon · Observatory</title>
 <style>html,body,iframe{width:100%;height:100%;border:0;margin:0;display:block;background:#040911;overflow:hidden}iframe{position:absolute;inset:0}</style>
 </head>
 <body>
@@ -11,8 +11,9 @@
 <script>
 /*DATA*/
 const view=document.getElementById('room')
+function roomAsset(i){return pool[i]}
 function enter(key){
- const title={neon:'Relay 09',sky:'Aerie',src:'Station 07'}[key]
+ const title={neon:'Horizon',classic:'Relay 09',sky:'Aerie',src:'Station 07'}[key]
  view.title=document.title=title+' · Night Shift'
  view.srcdoc=rooms[key].replace(/__BYTES_(\d+)__/g,(_,i)=>pool[i])
  view.focus()

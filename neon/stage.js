@@ -14,11 +14,11 @@ export function createStage(canvas){
  const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.907
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.042,190)
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.042,750)
  const hall=chamber(scene,renderer),panels=instruments(scene),hero=createExplorer(),hologram=createHologram()
  scene.add(hero.group,hologram.group)
  hero.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}})
- hologram.group.position.y=.588;hologram.group.scale.setScalar(3.56)
+ hologram.group.position.y=.588;hologram.group.scale.setScalar(3.11)
  const contact=shade(scene,0,0,.89,.767,.49)
  const target=group(scene);ring(target,beam,0,.023,0,.343,.012);ring(target,gold,0,.031,0,.292,.009)
  const pin=mesh(target,new T.OctahedronGeometry(.052),star,0,.19,0);pin.scale.y=1.74
@@ -41,7 +41,7 @@ export function createStage(canvas){
   bloom.setSize(Math.floor(w*ratio*.55),Math.floor(h*ratio*.55))
  }
  resize()
- const ray=new T.Raycaster(),ground=new T.Plane(new V(0,1,0),0),center=new T.Sphere(new V(0,2.18,0),1.31)
+ const ray=new T.Raycaster(),ground=new T.Plane(new V(0,1,0),0),center=new T.Sphere(new V(0,1.99,0),1.16)
  function pick(x,y){
   ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera)
   const hit=ray.intersectObjects(panels.screens,false)[0]
@@ -54,12 +54,21 @@ export function createStage(canvas){
    return {id,x:point.x,z:point.z}
   }
  }
- function render(t,p,bins,mode=0,scan=-1,mark=null,first=false,day=0){
+ const interior=scene.children.filter(o=>!o.isLight&&o!==hall.exterior)
+ function render(t,p,bins,mode=0,scan=-1,mark=null,first=false,day=0,env=0,outside=false){
+  hall.update(t,day,env,outside)
+  bloom.strength=outside?.064:.177-.055*day
+  if(outside){
+   const visible=interior.filter(o=>o.visible)
+   for(const o of visible)o.visible=false
+   composer.render()
+   for(const o of visible)o.visible=true
+   return
+  }
   hero.group.visible=!first;hero.group.position.set(p.x,p.y,p.z);hero.group.rotation.y=p.angle
   contact.position.set(p.x,.014,p.z);contact.material.opacity=.56-p.y*.372
-  hero.update(t,p);hall.update(t,day);hologram.update(t,bins,mode,scan)
+  hero.update(t,p);hologram.update(t,bins,mode,scan)
   panels.update(t,mode,bins,scan,day)
-  bloom.strength=.264-.089*day
   target.visible=!!mark
   if(mark){target.position.set(mark.x,0,mark.z);pin.position.y=.19+.044*Math.sin(t*6);pin.rotation.y=t*2.69}
   composer.render()

@@ -1,5 +1,5 @@
 import {clamp,blend,cos,sin,hypot,sites} from './motion.js'
-export const orbit=()=>({yaw:-.15,pitch:.169,range:4.37,first:false})
+export const orbit=()=>({yaw:-.15,pitch:.097,range:4.37,first:false})
 export function follow(cam,p,view){
  const {yaw,pitch,range,first}=view
  const c=cos(yaw),s=sin(yaw),ratio=cam.aspect
@@ -26,7 +26,7 @@ export function follow(cam,p,view){
   rise=Math.max(rise,k*(site===sites[0]?4.6:3.21))
   reach=blend(reach,Math.min(reach,Math.max(1.08,dot-.8)),k*.75)
  }
- const anchor=1.54+p.y*.78
+ const anchor=1.59+p.y*.78
  const dy=clamp(anchor+range*sin(pitch)+rise*.84,.42,4.39)
  cam.position.set(bx+s*reach,dy,bz+c*reach)
  cam.lookAt(bx,anchor-.28*clamp(rise,0,1),bz)

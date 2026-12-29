@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Relay 09 · Orbital observatory</title>
+<title>Horizon · Orbital observatory</title>
 <style>
 /*FONTS*/
 :root{--paper:#edf7ff;--honey:#67f5ff;--edge:#b2e7ff40;--iris:#03101fcb;--pad:clamp(21px,3.4vw,68px)}
@@ -109,16 +109,58 @@ dd{color:var(--honey);margin:0;text-align:right}
 #guide h2,#analysis h2{font-family:Space,sans-serif}
 @media(max-width:890px){.name{font-size:16px}.brand{gap:6px}.brand>svg{width:32px;height:32px}}
 @media(max-width:440px){.name{font-size:14px;letter-spacing:.05em}.brand>svg{display:none}}
+.brand>svg{color:#fd3861}
+#vistas{position:fixed;left:50%;bottom:max(4.4vh,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:3px;padding:5px;align-items:stretch;border-radius:9px;background:#030e1be8}
+#vistas button{font:600 14px Space,system-ui;height:38px;padding:0 14px;color:#cfdfed;border-radius:5px}
+#vistas button:hover{color:#adf7ff;background:#192d42}
+#vistas button[aria-pressed=true]{color:#79f2ff;box-shadow:inset 0 0 0 1px #4ae4ff61;background:#11394a}
+#vistas #windowView{margin-left:3px;border-left:1px solid #84a7c250;color:white;padding-left:16px}
+#windowView svg{width:17px;height:17px}
+#act{bottom:calc(5vh + 66px)}#toast{bottom:calc(5vh + 123px)}
+.observing :is(#pad,#moves,#act,footer,#perspective,#tooltip),body:not(.observing) #location{display:none}
+#location{position:fixed;left:var(--pad);bottom:max(4.4vh,env(safe-area-inset-bottom));padding:8px 13px;display:grid;text-align:left;gap:4px;justify-items:start;border-radius:7px;background:#050d19d6}
+#location small,#guide button[data-source]{color:#8feaf9}
+#sources{width:640px}#sources a{color:#8cefff;text-underline-offset:3px}
+#sources h3{margin:20px 0 5px}#sources p{margin:7px 0}
+#sources .links{display:flex;gap:7px 17px;flex-wrap:wrap;line-height:1.6}
+#guide button[data-source]{border-bottom:1px solid #82ebf78a;margin-top:10px}
+@media(max-width:1390px){.keys .hotkey:nth-child(n+3){display:none}.picks .caption{display:none}}
+@media(max-width:1060px){.keys .hotkey:nth-child(2){display:none}#vistas button{padding:0 9px;font-size:13px}}
+@media(max-width:935px){#vistas{bottom:calc(4vh + 64px)}.observing #vistas{bottom:25px}#act{bottom:calc(4vh + 120px)}#toast{bottom:calc(4vh + 174px)}#location{bottom:90px}}
+@media(pointer:coarse),(max-width:710px){
+ #vistas,.observing #vistas{bottom:auto;top:70px}
+ #act{bottom:182px}#toast{bottom:236px}
+ #vistas button{padding:0 9px;font-size:12px;height:33px}
+ #vistas #windowView{padding-left:9px}
+}
+@media(max-width:630px){
+ #vistas,.observing #vistas{top:108px;left:var(--pad);right:var(--pad);transform:none;gap:1px;padding:3px;justify-content:space-between}
+ #vistas button{font-size:clamp(11px,3.15vw,13px);padding:0 4px;flex-grow:1}
+ #vistas #windowView{margin:0;padding:0 5px}
+ #vistas svg{display:none}
+ #location{bottom:24px}
+}
+@media(max-height:520px){
+ #vistas,.observing #vistas{top:auto;bottom:15px}
+ #vistas button{padding:0 7px;font-size:12px;height:31px}
+ #vistas #windowView{padding-left:8px}
+ #vistas svg{display:none}
+ #location{bottom:73px}
+ #act{bottom:72px}#toast{bottom:124px}
+}
+@media(max-height:520px) and (max-width:935px) and (min-width:711px) and (pointer:fine){.keys{display:none}footer{justify-content:flex-end}#vistas{left:var(--pad);transform:none}}
+@media(max-height:520px) and (max-width:630px){#vistas,.observing #vistas{left:130px;right:157px;flex-wrap:wrap}}
 </style></head>
 <body>
-<canvas id="world" tabindex="-1" style="outline:none" aria-label="Relay 09. Move the operator with WASD or select a destination."></canvas>
+<canvas id="world" tabindex="-1" style="outline:none" aria-label="Horizon. Move the operator with WASD or select a destination."></canvas>
 <div id="hud">
 <div id="shade"></div>
 <header>
 <div class="brand"><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
-<path d="M6 9H34L43 18 36 28H28L38 39H27L16 26 20 20H32L34 17H5Z"/>
-<path d="M5 21H14L10 28H1ZM5 31H15L21 39H1Z" fill="#fff"/></svg>
-<div class="name">RELAY <b>09</b></div></div>
+<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="4"/>
+<ellipse cx="24" cy="24" rx="24" ry="6.5" transform="rotate(-26 24 24)" fill="none" stroke="#d8f9ff" stroke-width="2.5"/>
+<circle cx="39" cy="11" r="3.3" fill="#67f5ff"/></svg>
+<div class="name">HORIZON</div></div>
 <div class="cluster">
 <div class="track"><button id="tune" aria-label="Play Night Relay"><i></i><span>Night Relay</span></button><canvas width="82" height="38" id="meter"></canvas><div id="volume"><div><input id="loudness" type="range" min="0" max="100" value="63" aria-label="Music volume"></div></div></div>
 <button id="reset" class="disc" data-glyph="home" aria-label="Return to entrance" title="Return to entrance (Home)"></button>
@@ -140,15 +182,25 @@ dd{color:var(--honey);margin:0;text-align:right}
 <button data-mode="2" data-glyph="topo" aria-pressed="false" aria-label="Topography" title="Topography (3)"></button>
 </nav>
 </footer>
+<nav id="vistas" class="glass" aria-label="City and universe">
+<button data-env="0" aria-pressed="true" title="Victoria Harbour">Harbour</button>
+<button data-env="1" aria-pressed="false" title="Earth from orbit">Earth orbit</button>
+<button data-env="2" aria-pressed="false" title="Cosmic Cliffs in the Carina Nebula">Carina</button>
+<button data-env="3" aria-pressed="false" title="Milky Way panorama">Milky Way</button>
+<button id="windowView" aria-pressed="false" title="Unobstructed view (G)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 8V2h6m4 0h6v6M2 12v6h6m4 0h6v-6"/><circle cx="10" cy="10" r="3"/></svg><span>Look out</span></button>
+</nav>
+<button class="glass" data-source id="location"><span>Victoria Harbour</span><small>YouTube &amp; credits ↗</small></button>
 <div id="pad" class="touch" aria-label="Movement stick"><i></i></div>
 <div id="moves" class="touch"><button data-glyph="scan" id="sweep" aria-label="Scan"></button><button data-glyph="jump" id="leap" aria-label="Jump"></button></div>
 <button class="glass" id="act" hidden><kbd>E</kbd><span></span></button>
 <div class="glass" id="toast" hidden role="status"></div><div id="tooltip" hidden></div>
 </div>
 <dialog id="guide">
-<div class="row"><h2>Explore Relay 09</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<div class="row"><h2>Explore Horizon</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
 <p>Walk up to the central projector to change its projection. Approach either instrument to inspect it. Select the floor or an exhibit to walk there automatically.</p>
 <dl>
+<dt>Cycle destinations</dt><dd>U</dd>
+<dt>Look out / back to room</dt><dd>G</dd>
 <dt>Move the operator</dt><dd>W A S D or arrows</dd>
 <dt>Run / jump</dt><dd>Shift / Space</dd>
 <dt>Orbit / zoom</dt><dd>Drag / scroll</dd>
@@ -158,10 +210,29 @@ dd{color:var(--honey);margin:0;text-align:right}
 <dt>Music / hide interface</dt><dd>M / H</dd>
 <dt>Return to entrance</dt><dd>Home</dd>
 </dl>
+<p>Choose a view at the bottom. Select Look out for an unobstructed view. Drag to pan and scroll or pinch to zoom. Press Esc to return.</p>
 <p>On touchscreens, push the stick all the way to run. Drag to look, pinch to zoom and tap the arrow to jump.</p>
+<button data-source>YouTube references &amp; image credits</button>
+</dialog>
+<dialog id="sources" aria-labelledby="sourceTitle">
+<div class="row"><h2 id="sourceTitle">Behind the view</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<h3>Watch on YouTube</h3>
+<p>These videos open online in a new tab. The observatory runs offline using photographs and satellite data. Its weather, lighting and orbit are simulated.</p>
+<div class="links">
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=tKzVfFVvRu8">Lugard Road by day</a>
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=U39rTEH0jjc">Hong Kong at dusk</a>
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=yQNEKTOL_oA">Earth from space in 4K</a>
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=8dc58ZrOuck">Earth at night</a>
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=fCOUIa3GKr8">Explore Carina</a>
+</div>
+<h3>Victoria Harbour</h3>
+<p>Hong Kong Harbour Lugard Road, <a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File:Hong_Kong_Harbour_Lugard_Road%2C_Day.jpg">Day</a> and <a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File:Hong_Kong_Harbour_Lugard_Road%2C_Night.jpg">Night</a> by Benh LIEU SONG. The aligned, projected and recoloured harbour imagery is shared under <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>. Morning uses an evening photograph.</p>
+<h3>Earth and deep space</h3>
+<p><a target="_blank" rel="noopener noreferrer" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/">Blue Marble</a> by Reto Stöckli and Robert Simmon, NASA Earth Observatory. <a target="_blank" rel="noopener noreferrer" href="https://svs.gsfc.nasa.gov/3615/">Cloud composite</a> by Greg Shirah, NASA Goddard and NOAA. <a target="_blank" rel="noopener noreferrer" href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/">Black Marble</a> by Joshua Stevens and Miguel Román, NASA, using Suomi NPP VIIRS.</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://svs.gsfc.nasa.gov/4851/">Deep Star Maps</a> by Ernie Wright, USRA and NASA Goddard. Webb’s <a target="_blank" rel="noopener noreferrer" href="https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/">Cosmic Cliffs</a> use infrared colour imagery by NASA, ESA, CSA and STScI.</p>
 </dialog>
 <dialog id="analysis"><div class="row"><h2 id="heading"></h2><button class="disc" data-glyph="close" aria-label="Close"></button></div><div id="readout"></div><p id="summary"></p></dialog>
-<div id="boot"><div><div class="name">RELAY 09</div><div id="loading">Synchronizing instruments</div></div></div>
+<div id="boot"><div><div class="name">HORIZON</div><div id="loading">Synchronizing instruments</div></div></div>
 <!--LICENSES-->
 <!--BUNDLE-->
 </body></html>

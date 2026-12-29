@@ -8,7 +8,7 @@ import {home,step,jump,sites,stationTarget,near,pathTo,dist,clamp,sin,cos,hypot,
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const world=$('world'),keys=new Set(),active=new Map(),axes={x:0,z:0},body=document.body
 const hero=home(),view=orbit()
-const modal=()=>$('guide').open||$('analysis').open
+const modal=()=>$('sources').open||$('guide').open||$('analysis').open
 const key=k=>Number(keys.has(k))
 const next=()=>new Promise(r=>requestAnimationFrame(r))
 let scene,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
@@ -35,19 +35,50 @@ function stopInput(){
 function straighten(){
  hero.speed=hero.vx=hero.vz=0;cancelWalk();stopInput();$('tooltip').hidden=true
 }
+const worlds=all('[data-env]'),names=['Victoria Harbour','Earth orbit','Carina Nebula','Milky Way']
+let env=0,lens=null
+function setView(look){
+ straighten()
+ body.classList.toggle('observing',look)
+ $('windowView').setAttribute('aria-pressed',look)
+ $('windowView').querySelector('span').textContent=look?'Back':'Look out'
+ $('windowView').title=look?'Back to room (G)':'Unobstructed view (G)'
+ lens=look?{pitch:env===1?.104:0,yaw:-.12,fov:[36,58,44,64][env]}:null
+ world.style.cursor=''
+ syncCamera()
+}
+function selectWorld(n){
+ env=n
+ worlds.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+ $('location').querySelector('span').textContent=names[n]
+ if(lens)setView(true)
+}
+worlds.forEach((b,n)=>b.onclick=()=>selectWorld(n))
+$('windowView').onclick=()=>setView(!lens)
+all('[data-source]').forEach(b=>b.onclick=()=>{
+ if($('guide').open)$('guide').close()
+ straighten();$('sources').showModal()
+})
 function perspective(){
  view.first=!view.first
- view.pitch=view.first?.025:.169
+ view.pitch=view.first?.025:.097
  syncCamera()
  $('perspective').setAttribute('aria-pressed',view.first)
  $('perspective').title=view.first?'Third person (V)':'First person (V)'
 }
 function syncCamera(){
  if(!scene)return
- follow(scene.camera,hero,view)
- scene.camera.updateMatrixWorld()
+ const cam=scene.camera
+ if(lens){
+  const {yaw,pitch,fov}=lens
+  cam.position.set(0,1.8,-7.1)
+  cam.rotation.set(-pitch,yaw,0,'YXZ')
+  cam.fov=fov;cam.updateProjectionMatrix()
+ }else follow(cam,hero,view)
+ cam.updateMatrixWorld()
 }
 function reset(){
+ if(lens)setView(false)
  straighten();Object.assign(hero,home());Object.assign(view,orbit())
  syncCamera()
  $('perspective').title='First person (V)';$('perspective').setAttribute('aria-pressed','false')
@@ -106,13 +137,23 @@ addEventListener('keydown',e=>{
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
  if(e.target.tagName==='INPUT'){
-  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','?','escape'].includes(k))return
+  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','?','escape'].includes(k))return
   world.focus({preventScroll:true})
  }
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
  if(e.repeat)return
  keys.add(k)
- if(k==='escape'){clearHud(false);cancelWalk();return}
+ if(k==='escape'){
+  if(body.classList.contains('clear'))clearHud(false)
+  else if(lens)setView(false)
+  cancelWalk();return
+ }
+ if(k==='u'){selectWorld((env+1)%worlds.length);return}
+ if(k==='g'){setView(!lens);return}
+ if(lens&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','v'].includes(k)){
+  setView(false);keys.add(k)
+ }
+ if(lens&&['1','2','3',' ','f','e'].includes(k))return
  if(k==='h'){clearHud(!body.classList.contains('clear'));return}
  if(k==='/'||k==='?')$('help').click()
  if(k==='v')perspective()
@@ -126,7 +167,9 @@ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 addEventListener('blur',stopInput)
 document.addEventListener('visibilitychange',()=>{stopInput();last=0})
 addEventListener('resize',()=>scene?.resize())
-function zoom(k){if(!view.first)view.range=clamp(view.range*k,2.56,6.4)}
+function zoom(k){
+ if(lens){lens.fov=clamp(lens.fov*k,env===0?16:12,env===0?44:96);return}
+ if(!view.first)view.range=clamp(view.range*k,2.56,6.4)}
 world.onwheel=e=>{e.preventDefault();zoom(Math.exp(.00125*clamp(e.deltaY,-160,160)))}
 world.oncontextmenu=e=>e.preventDefault()
 let travel=0,pinch=1,previousHover=0
@@ -151,10 +194,17 @@ world.onpointermove=e=>{
   }
   travel+=hypot(dx,dy)
   if(travel>4){
+   if(lens){
+    const scale=lens.fov*Math.PI/(180*innerHeight)
+    lens.yaw-=dx*scale
+    lens.pitch=clamp(lens.pitch+dy*scale,env===0?-.145:-1.54,env===0?.187:1.54)
+    if(env===0)lens.yaw=clamp(lens.yaw,-.718,.478)
+    return
+   }
    view.yaw-=dx*.0052
    view.pitch=clamp(view.pitch+dy*.004,view.first?-1.32:-.21,view.first?1.27:1.14)
   }
- }else if(e.pointerType==='mouse'&&performance.now()-previousHover>46){
+ }else if(!lens&&e.pointerType==='mouse'&&performance.now()-previousHover>46){
   previousHover=performance.now()
   const result=scene.pick(e.clientX,e.clientY)
   const tip=$('tooltip')
@@ -172,7 +222,7 @@ world.onpointerup=e=>{
  active.delete(e.pointerId)
  if(travel>5||active.size||e.button!==0)return
  if(body.classList.contains('clear')){clearHud(false);return}
- route(scene.pick(e.clientX,e.clientY))
+ if(!lens)route(scene.pick(e.clientX,e.clientY))
 }
 world.onpointerleave=()=>$('tooltip').hidden=true
 world.onpointercancel=e=>active.delete(e.pointerId)
@@ -213,13 +263,13 @@ let wasScanning=false
 function frame(ms){
  const dt=last?Math.min(.08,(ms-last)*.001):0
  last=ms;t+=dt
- update(dt)
+ if(!lens)update(dt)
  const bands=music.read();waveform(bands)
- follow(scene.camera,hero,view)
+ syncCamera()
  const q=(t-sweep)/3.75
  if(wasScanning&&q>1)notify(species[mode]+' scan complete')
  wasScanning=q<=1
- scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first,window.daylight())
+ scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first,window.daylight(),env,!!lens)
  requestAnimationFrame(frame)
 }
 async function main(){

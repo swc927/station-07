@@ -35,7 +35,7 @@ for(let a=0;a<32;a++){
   if(id>0)assert.equal(near(p),id)
  }
 }
-const cam=new PerspectiveCamera(48,16/9,.042,190)
+const cam=new PerspectiveCamera(48,16/9,.042,750)
 const view=orbit()
 let max=0
 for(let j=0;j<32;j++)for(let i=0;i<32;i++){
@@ -69,7 +69,7 @@ try{
  page.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url())})
  page.setDefaultTimeout(26000)
  await page.context().setOffline(true)
- await page.goto(pathToFileURL('dist/Relay-09.html').href,{waitUntil:'commit'})
+ await page.goto(pathToFileURL('dist/Horizon.html').href,{waitUntil:'commit'})
  const p=await (await page.waitForSelector('#room')).contentFrame()
  await p.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
  const press=k=>page.keyboard.press(k),click=s=>p.locator(s).click()
@@ -88,6 +88,24 @@ try{
   console.log('PASS lighting switch and shortcut on '+id)
  }
  await checkRoom('neon')
+ await click('#windowView');await p.waitForSelector('body.observing',{state:'attached'})
+ await shot('harbour-view',370)
+ await click('#location');await p.waitForSelector('#sources[open]')
+ assert.equal(await p.locator('#sources a[href^="https://www.youtube.com/watch?v="]').count(),5)
+ await press('Escape');await p.waitForSelector('#sources',{state:'hidden'})
+ await press('g');await p.waitForSelector('body:not(.observing)',{state:'attached'})
+ for(const [i,name] of [[1,'orbit'],[2,'carina'],[3,'galaxy']]){
+  await click('[data-env="'+i+'"]')
+  await p.waitForSelector('[data-env="'+i+'"][aria-pressed=true]')
+  await press('h');await shot(name+'-room',580)
+  await press('g');await shot(name+'-view',490)
+  await press('h')
+  await page.mouse.move(520,365);await page.mouse.down();await page.mouse.move(670,415);await page.mouse.up()
+  await page.mouse.wheel(0,-160);await shot(name+'-pan',380)
+  await press('Escape');await p.waitForSelector('body:not(.observing)',{state:'attached'})
+ }
+ await press('u');await p.waitForSelector('[data-env="0"][aria-pressed=true]')
+ console.log('PASS all four destinations, unobstructed mode, return and credits')
  await press('h');await shot('clean-night')
  await press('t');await p.waitForFunction(()=>window.daylight()===1);await shot('clean-day')
  await press('h');await press('t');await p.waitForFunction(()=>window.daylight()===0)
@@ -104,13 +122,13 @@ try{
  await press('e');await p.waitForSelector('[data-mode="1"][aria-pressed=true]')
  await shot('frequency',1430)
  await press('Home')
- await page.mouse.click(1126,292);await p.waitForSelector('#analysis[open]')
+ await page.mouse.click(1126,348);await p.waitForSelector('#analysis[open]')
  assert.match(await p.innerText('#heading'),/Acoustic/)
  await shot('spectrum',310)
  const signal=()=>p.evaluate(()=>document.querySelector('#readout canvas').toDataURL().slice(-17000))
  const a=await signal();await p.waitForTimeout(270);assert.notEqual(a,await signal())
  await press('Escape');await press('Home')
- await page.mouse.click(283,307);await p.waitForSelector('#analysis[open]')
+ await page.mouse.click(288,349);await p.waitForSelector('#analysis[open]')
  assert.match(await p.innerText('#heading'),/Radar scope/)
  await press('Escape');await press('Home')
  await click('[data-mode="2"]');await press('f');await shot('terrain',1800)
@@ -126,7 +144,7 @@ try{
   await page.setViewportSize({width,height});await p.waitForTimeout(220)
   const ok=await p.evaluate(()=>{
    const visible=e=>e.getBoundingClientRect().width>0
-   const rects=[...document.querySelectorAll('header button,.picks button,.hotkey,.touch button,#pad,.brand')].filter(visible).map(o=>o.getBoundingClientRect())
+   const rects=[...document.querySelectorAll('header button,#vistas button,.picks button,.hotkey,.touch button,#pad,.brand')].filter(visible).map(o=>o.getBoundingClientRect())
    return rects.every((r,i)=>r.right<=innerWidth+1&&r.left>=0&&r.bottom<=innerHeight+1&&rects.slice(i+1).every(q=>q.left>=r.right||r.left>=q.right||q.top>=r.bottom||r.top>=q.bottom))
   })
   assert(ok,'controls overlap at '+width)
@@ -141,7 +159,7 @@ try{
  await press('Home');await press('1')
  await click('#chooseRoom');await shot('room-menu',270);await press('Escape')
  await p.waitForSelector('#roomList',{state:'hidden'})
- for(const id of ['src','sky','neon']){
+ for(const id of ['src','sky','classic','neon']){
   await click('#chooseRoom');await click('#destinations button[data-room='+id+']')
   if(id==='neon'){
    await p.waitForSelector('body[data-room=neon][data-ready]',{state:'attached',timeout:70000})
@@ -159,15 +177,22 @@ try{
   }
  }
  assert.deepEqual(net,[]);assert.deepEqual(errors,[])
- console.log('PASS three rooms offline and return to the new room')
+ console.log('PASS four rooms offline and return to the new room')
  await page.close()
  const device=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  device.on('pageerror',e=>errors.push(e.message))
  await device.context().setOffline(true)
  device.setDefaultTimeout(20000)
- await device.goto(pathToFileURL('dist/Relay-09.html').href,{waitUntil:'commit'})
+ await device.goto(pathToFileURL('dist/Horizon.html').href,{waitUntil:'commit'})
  const phone=await (await device.waitForSelector('#room')).contentFrame()
  await phone.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
+ await phone.locator('[data-env="1"]').tap()
+ await phone.locator('#windowView').tap()
+ await phone.waitForSelector('body.observing',{state:'attached'})
+ await device.screenshot({path:'dist/orbit-touch.jpg',quality:94})
+ await phone.locator('#windowView').tap()
+ await phone.waitForSelector('body:not(.observing)',{state:'attached'})
+ await phone.locator('[data-env="0"]').tap()
  await phone.locator('#chooseRoom').tap()
  await device.screenshot({path:'dist/rooms-touch.jpg',quality:94})
  await phone.locator('#roomExit').tap()

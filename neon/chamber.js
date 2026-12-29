@@ -26,8 +26,11 @@ function lights(scene,renderer){
  const rack=new T.PointLight(0xe62944,7,6,2);rack.position.set(3.5,2.43,5.54)
  scene.add(sun,fill,bounce,heart,edge,rack)
  const night=new T.Color(0x91ceff),warm=new T.Color(0xffaa60),cool=new T.Color(0x87beff),day=new T.Color(0xffe8cd)
- return (t,d)=>{
+ return (t,d,env)=>{
   sun.color.lerpColors(night,warm,d);sun.intensity=1.47+4.82*d
+  if(env===1)sun.color.setHex(0x70beff).lerp(day,d)
+  if(env===2)sun.color.setHex(0xff9168).lerp(day,d)
+  if(env===3)sun.color.setHex(0x988dff).lerp(day,d)
   fill.color.lerpColors(cool,day,d);fill.intensity=1.07+.32*d
   bounce.intensity=.44+.71*d;scene.environmentIntensity=.4+.28*d
   heart.intensity=9.4+1.12*Math.sin(t*2.04);edge.intensity=11.5-8*d;rack.intensity=7-4*d
@@ -102,6 +105,16 @@ function floor(scene){
  shade(scene,0,0,4.87,4.87,.94)
 }
 function framework(root){
+ for(let j=-2;j<=2;j++){
+  const g=group(root,0,0,0,j*pi/8)
+  box(g,iron,0,6.43,8.74,3.53,2.87,.39)
+  box(g,black,0,6.35,8.504,3.36,1.92,.144)
+  for(let i=-7;i<=7;i++){
+   box(g,iron,i*.208,6.35,8.414,.15,1.89,.095)
+   if(i%3===0)box(g,dim,i*.208,6.35,8.36,.021,1.34,.018)
+  }
+  box(g,tube,0,5.4,8.403,2.87,.029,.041)
+ }
  for(let j=-5;j<=5;j++){
   const g=group(root,0,0,0,j*pi/8)
   box(g,dark,0,.287,-8.75,3.5,.585,.359)
@@ -110,9 +123,9 @@ function framework(root){
   box(g,j%3?dim:red,0,.387,-8.426,3.12,.019,.018)
   box(g,titanium,0,.57,-8.602,3.48,.036,.336)
   box(g,red,0,.086,-8.543,3.409,.023,.037)
-  box(g,iron,0,5.04,-8.763,3.5,.76,.391)
-  box(g,black,0,4.705,-8.572,3.46,.17,.264)
-  box(g,tube,0,4.627,-8.491,3.16,.018,.106)
+  box(g,iron,0,7.44,-8.763,3.5,.76,.391)
+  box(g,black,0,7.105,-8.572,3.46,.17,.264)
+  box(g,tube,0,7.027,-8.491,3.16,.018,.106)
   for(const x of [-.97,.97]){
    box(g,black,x,.653,-8.648,.203,.189,.14)
    box(g,titanium,x,.655,-8.557,.131,.122,.048)
@@ -120,16 +133,16 @@ function framework(root){
   }
   for(let k=-6;k<=6;k++){
    box(g,k%4?iron:titanium,k*.234,.302,-8.426,.157,.025,.018)
-   box(g,k%3?iron:black,k*.234,4.894,-8.515,.159,.226,.106)
+   box(g,k%3?iron:black,k*.234,7.294,-8.515,.159,.226,.106)
   }
  }
  for(let j=-6;j<=5;j++){
   const g=group(root,0,0,0,(j+.5)*pi/8)
-  box(g,black,0,2.65,-8.923,.134,5.4,.34)
-  box(g,titanium,0,2.65,-8.732,.097,5.38,.081)
-  box(g,iron,0,2.683,-8.68,.068,5.28,.055)
-  box(g,dim,0,2.66,-8.642,.013,3.24,.013)
-  for(const y of [1.09,4.24]){
+  box(g,black,0,3.85,-8.923,.134,7.8,.34)
+  box(g,titanium,0,3.85,-8.732,.097,7.78,.081)
+  box(g,iron,0,3.883,-8.68,.068,7.68,.055)
+  box(g,dim,0,3.86,-8.642,.013,5.64,.013)
+  for(const y of [1.09,6.64]){
    box(g,black,0,y,-8.786,.303,1.176,.419,.042)
    box(g,iron,0,y,-8.571,.248,1.095,.09,.031)
    box(g,black,0,y,-8.515,.106,.682,.036)
@@ -151,8 +164,8 @@ function ceiling(g){
   box(m,iron,0,5.28,2.43,.235,.149,.448)
   box(m,titanium,0,5.23,1.613,.052,.163,.444)
   if(i%2===0){
-   box(m,black,0,.002,6.593,.127,.007,2.065)
-   box(m,i%4?red:ice,0,.006,6.569,.029,.005,1.805)
+   box(m,black,0,-2.398,6.593,.127,.007,2.065)
+   box(m,i%4?red:ice,0,-2.394,6.569,.029,.005,1.805)
   }
  }
 }
@@ -179,10 +192,13 @@ function emitter(g){
  }
 }
 export function chamber(scene,renderer){
- const sky=city(scene),rear=bays(scene),shine=lights(scene,renderer)
+ const exterior=group(scene)
+ const sky=city(exterior),rear=bays(scene),shine=lights(scene,renderer)
  floor(scene)
  const g=group(scene);framework(g);emitter(g);bake(g)
  g.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial){o.castShadow=true;o.receiveShadow=true}})
- const roof=group(scene);ceiling(roof);bake(roof)
- return {ready:sky.ready,update(t,d){shine(t,d);rear.update(t,d);sky.update(t,d)}}
+ const roof=group(scene);ceiling(roof);bake(roof);roof.position.y=2.4
+ return {exterior,ready:sky.ready,update(t,d,env,outside){
+  shine(t,d,env);rear.update(t,d);sky.update(t,d,env,outside)
+ }}
 }
