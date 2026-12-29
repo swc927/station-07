@@ -1,12 +1,13 @@
-# Horizon recovery guide
+# Horizon Motion recovery guide
 
 ## Current state
 
-The private repository is `swc927/station-07`. Check out `feature/horizon` for version 4.0.0. Run `git log -1 --oneline` for the latest revision. Keep all three earlier recovery points available.
+The private repository is `swc927/station-07`. Check out `feature/motion-windows` for version 5.0.0. Run `git log -1 --oneline` for the latest revision. Keep all four earlier recovery points available.
 
 | Version | Branch | Recovery point |
 | --- | --- | --- |
-| Horizon and the four rooms | feature/horizon | Current branch tip |
+| Horizon Motion | feature/motion-windows | Current branch tip |
+| Horizon and the four rooms | feature/horizon | 5cb0bb5 |
 | Relay 09 and the earlier collection | feature/neon-observatory | 3b0ba84 |
 | Aerie | feature/aerie-sky-garden | 9f5b634 |
 | Station 07 | main | 32ead31 |
@@ -17,7 +18,15 @@ The deliverables are local, with private source recovery only. No public deploym
 
 Horizon opens on a rebuilt version of the observatory. Raising the ceiling by 2.4 m opens the view to Hong Kong and space. The operator, two interactive screens, three holographic projections, analysis and both original tracks remain available. The room picker also opens the unmodified Relay 09 environment, Station 07 and Aerie. All previous standalones remain independent.
 
-Use the bottom selector or U to choose Harbour, Earth orbit, Carina or Milky Way. G hides the entire interior for a window view with drag and zoom. G or Back restores the camera and operator at their prior position. The lighting and music keep running while observing. YouTube links are available through the source dialog, with offline play independent of those sites.
+Video opens on Hong Kong. Select Hong Kong, New York, ISS or Orion to project 1080p clips onto the windows. In each city, Morning and Night mix between two recordings. In space the lighting controls affect the room. P controls playback of the footage. The 1× button cycles playback rate independently of audio or character speed. B or Original restores Harbour, Earth orbit, Carina and Milky Way. U cycles the four views of the selected set. G hides the entire interior for a window view with drag and zoom. G or Back restores the camera and operator at their prior position. The lighting and music keep running while observing. YouTube links are available through the source dialog, with offline play independent of those sites.
+
+## Window playback
+
+The two city time-lapses originate on YouTube and are available as silent CC BY 3.0 copies on Wikimedia Commons. The space videos are agency downloads of the ISS pass and Orion flight also shown on YouTube. See [CREDITS.md](CREDITS.md) for creators, edited durations, methods, rights and links. The retained clips in `assets/motion/` are the only video inputs. Do not commit complete source masters or export files.
+
+1. `tools/media.mjs` embeds six H.264 video-only clips. `neon/movies.js` makes Blob URLs and Three.js VideoTextures for the selected view. A new recording replaces the previous frozen frame when it has decoded. Unused clips pause, GPU textures are disposed and Blob URLs are revoked. A paused window and the soundtrack have independent controls.
+2. `neon/city.js` selects between original panoramas, procedural orbit and video. The latter is projected by direction onto the distant dome. It is visible in the deck reflector and through the windows. The close exterior view hides the interior and rain. The film is a finite camera view with darkened, mirrored side extensions, not a complete 360° recording.
+3. `neon/frame-track.js` uses WebCodecs in export only. FFprobe indexes the bundled regular H.264 MP4 inputs. The exporter decodes each keyframe group once and selects by presentation timestamp at 24 fps. This prevents dropped or stuck frames from real-time seeking. Keep the file format and frame rate, and verify that frames are contiguous when replacing an asset.
 
 ## Architecture
 
@@ -36,14 +45,14 @@ Use the bottom selector or U to choose Harbour, Earth orbit, Carina or Milky Way
 1. Install dependencies with `npm ci` from this branch. Use desktop Chrome or set `CHROME_PATH` to the Chrome executable. The browser helper handles translated Node on Apple silicon.
 2. Run `npm test`. This rebuilds the offline HTML and runs `tools/test.mjs`. Check captures in `dist/` including both times, each projection, the camera turn and room menu.
 3. Test manually by playing music, selecting each desk, changing time while walking, switching rooms, then returning to Horizon. The keyboard shortcuts are in the README.
-4. With FFmpeg and FFprobe on PATH run `npm run film`. Check a full decode with `ffmpeg -v error -xerror -i dist/Horizon.mp4 -f null -`. The target is 2,160 frames and 90 seconds of stereo audio. Use `git archive --format=zip --prefix=Horizon/ --output=Horizon-Source.zip HEAD` to package the tested source.
+4. With FFmpeg and FFprobe on PATH run `npm run film`. Check a full decode with `ffmpeg -v error -xerror -i dist/Horizon-Motion.mp4 -f null -`. The target is 2,160 frames and 90 seconds of stereo audio. Use `git archive --format=zip --prefix=Horizon-Motion/ --output=Horizon-Motion-Source.zip HEAD` to package the tested source.
 
 ## Verification and limits
 
-The test suite checks 96 routes, 1,024 camera positions and bearings with additional high and low camera angles during jumps, walk and sprint speeds, landing, film poses and a known FFT bin. Browser checks cover all four rooms and destinations, exterior inspection, source links, offline operation, eight viewport sizes, time selection, both desks, keyboard and touch movement, camera modes, playback, navigation and return to the initial room.
+The test suite checks 96 routes, 1,024 camera positions and bearings with additional high and low camera angles during jumps, walk and sprint speeds, landing, film poses and a known FFT bin. Browser checks include decoded frame counts and pixel differences for all six clips, speed controls, pause and resume with independent music, disposal, all four rooms, eight backgrounds, exterior inspection, source links, offline operation, eight viewport sizes, time selection, both desks, keyboard and touch movement, camera modes, playback, navigation and return to the initial room.
 
-Chrome desktop is the verified target. Touch is emulated. Physical phones and other browsers remain unverified. The far skyline and stars are environmental imagery. See [CREDITS.md](CREDITS.md) for licences and source links. The movie includes image attribution in its comment metadata. Keep the credits with shared previews. The airlock is decorative. Lighting is art-directed. Time selection is independent of the system clock. The film is a separate preview, and switching rooms resets movement, track position and time selection.
+Chrome desktop is the verified target. Touch is emulated. Physical phones and other browsers remain unverified. The original far skyline and stars are environmental imagery. Short loops can show overlap during the join, especially the near ferry. Hong Kong switches camera position between day and night. New York uses a fixed view. ISS is a recorded pass. Orion is a simulated flight based on Hubble observations. See [CREDITS.md](CREDITS.md) for licences and source links. The movie includes image attribution in its comment metadata. Keep the credits with shared previews. The airlock is decorative. Lighting is art-directed. Time selection is independent of the system clock. The film is a separate preview, and switching rooms resets movement, track position and time selection.
 
 ## Next actions
 
-The main limitation is GPU memory on smaller devices. Before any wider release, profile the level on physical phones, particularly reflection cost and initial shader compilation. Preserve the source branches and private visibility unless publication is requested.
+The main limitations are initial file size and GPU memory on smaller devices. Before any wider release, profile the level on physical phones, particularly reflection cost and initial shader compilation. Preserve the source branches and private visibility unless publication is requested.

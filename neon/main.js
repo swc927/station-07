@@ -35,21 +35,55 @@ function stopInput(){
 function straighten(){
  hero.speed=hero.vx=hero.vz=0;cancelWalk();stopInput();$('tooltip').hidden=true
 }
-const worlds=all('[data-env]'),names=['Victoria Harbour','Earth orbit','Carina Nebula','Milky Way']
-let env=0,lens=null
+const worlds=all('[data-env]'),names=['Victoria Harbour','Earth orbit','Carina Nebula','Milky Way','Hong Kong','New York','ISS aurora','Orion Nebula']
+let env=4,lens=null
+const recent=[0,4]
+function switchSet(set){selectWorld(recent[set])}
+$('videoSet').onclick=()=>switchSet(1)
+$('stillSet').onclick=()=>switchSet(0)
+$('pauseFilm').onclick=()=>scene?.movie.toggle()
+$('filmSpeed').onclick=()=>{
+ if(!scene)return
+ const rate=scene.movie.speed()
+ $('filmSpeed').textContent=rate+'×'
+ $('filmSpeed').setAttribute('aria-label','Window playback speed '+rate+' times. Select to change.')
+}
+addEventListener('footage',()=>{
+ const state=body.dataset.footage
+ const play=['blocked','paused','error'].includes(state)
+ const label=state==='error'?'Retry window video':play?'Play window video':'Pause window video'
+ $('pauseFilm').title=label+' (P)'
+ $('pauseFilm').setAttribute('aria-label',label)
+ $('transport').setAttribute('d',play?'M5 2L18 10L5 18Z':'M4 3h4v14H4zm8 0h4v14h-4z')
+ const blocked='Select Play to start the window video'
+ const failed='Video unavailable. Retry with P or select Original.'
+ if(state==='blocked')notify(blocked)
+ else if(state==='error')notify(failed,5000)
+ else if([blocked,failed].includes($('toast').textContent)){
+  clearTimeout(timer);$('toast').hidden=true
+ }
+})
 function setView(look){
  straighten()
  body.classList.toggle('observing',look)
  $('windowView').setAttribute('aria-pressed',look)
  $('windowView').querySelector('span').textContent=look?'Back':'Look out'
  $('windowView').title=look?'Back to room (G)':'Unobstructed view (G)'
- lens=look?{pitch:env===1?.104:0,yaw:-.12,fov:[36,58,44,64][env]}:null
+ lens=look?{pitch:env===1?.104:0,yaw:-.12,fov:[36,58,44,64,50,48,53,51][env]}:null
  world.style.cursor=''
  syncCamera()
 }
 function selectWorld(n){
  env=n
- worlds.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+ const recorded=n>=4
+ recent[Number(recorded)]=n
+ $('videoSet').setAttribute('aria-pressed',recorded)
+ $('stillSet').setAttribute('aria-pressed',!recorded)
+ $('filmSpeed').hidden=$('pauseFilm').hidden=!recorded
+ worlds.forEach((b,i)=>{
+  b.hidden=(i>=4)!==recorded
+  b.setAttribute('aria-pressed',i===n)
+ })
  $('location').querySelector('span').textContent=names[n]
  if(lens)setView(true)
 }
@@ -137,7 +171,7 @@ addEventListener('keydown',e=>{
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
  if(e.target.tagName==='INPUT'){
-  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','?','escape'].includes(k))return
+  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','?','escape'].includes(k))return
   world.focus({preventScroll:true})
  }
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
@@ -148,7 +182,9 @@ addEventListener('keydown',e=>{
   else if(lens)setView(false)
   cancelWalk();return
  }
- if(k==='u'){selectWorld((env+1)%worlds.length);return}
+ if(k==='b'){switchSet(Number(env<4));return}
+ if(k==='p'&&env>=4){scene.movie.toggle();return}
+ if(k==='u'){selectWorld((env>=4?4:0)+(env+1)%4);return}
  if(k==='g'){setView(!lens);return}
  if(lens&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','v'].includes(k)){
   setView(false);keys.add(k)
@@ -168,7 +204,7 @@ addEventListener('blur',stopInput)
 document.addEventListener('visibilitychange',()=>{stopInput();last=0})
 addEventListener('resize',()=>scene?.resize())
 function zoom(k){
- if(lens){lens.fov=clamp(lens.fov*k,env===0?16:12,env===0?44:96);return}
+ if(lens){lens.fov=clamp(lens.fov*k,env===0?16:12,env>=4?59:env===0?44:96);return}
  if(!view.first)view.range=clamp(view.range*k,2.56,6.4)}
 world.onwheel=e=>{e.preventDefault();zoom(Math.exp(.00125*clamp(e.deltaY,-160,160)))}
 world.oncontextmenu=e=>e.preventDefault()
@@ -197,8 +233,8 @@ world.onpointermove=e=>{
    if(lens){
     const scale=lens.fov*Math.PI/(180*innerHeight)
     lens.yaw-=dx*scale
-    lens.pitch=clamp(lens.pitch+dy*scale,env===0?-.145:-1.54,env===0?.187:1.54)
-    if(env===0)lens.yaw=clamp(lens.yaw,-.718,.478)
+    lens.pitch=clamp(lens.pitch+dy*scale,env>=4?-.265:env===0?-.145:-1.54,env>=4?.252:env===0?.187:1.54)
+    if(env===0||env>=4)lens.yaw=clamp(lens.yaw,-.718,.478)
     return
    }
    view.yaw-=dx*.0052
@@ -275,7 +311,9 @@ function frame(ms){
 async function main(){
  await next();await next()
  scene=createStage(world)
- while(!scene.ready())await next()
+ scene.movie.update(env,window.daylight())
+ const loaded=performance.now()
+ while(!scene.ready()||(body.dataset.footage==='loading'&&performance.now()-loaded<6000))await next()
  await next()
  frame(performance.now())
  await next();await next()

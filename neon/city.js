@@ -3,10 +3,12 @@ import night from '../assets/harbour-night.jpg'
 import morning from '../assets/harbour-day.jpg'
 import {pi,mesh,group,plane} from './kit.js'
 import {foreground} from './foreground.js'
+import {movies} from './movies.js'
 import {universe} from './universe.js'
 
 // The far harbour subtends about 135 degrees. Keep camera translation for nearby roofs.
-export function city(parent){
+export function city(parent,manual){
+ const movie=movies(parent,manual)
  const scene=group(parent),rain=group(scene),roofs=foreground(scene),space=universe(parent)
  const tex=[night,morning].map(url=>{
   const t=new T.TextureLoader().load(url)
@@ -77,9 +79,14 @@ export function city(parent){
   const g=group(rain,0,0,0,j*pi/8)
   plane(g,glass,0,3.80,-8.715,3.48,6.44)
  }
- return {ready:()=>tex.every(t=>t.image)&&space.ready(),update(t,day,env,outside){
-  scene.visible=env===0;rain.visible=!outside
-  space.update(t,day,env)
+ return {movie,ready:()=>tex.every(t=>t.image)&&space.ready(),update(t,day,env,outside){
+  const playing=movie.update(env,day)
+  const fallback=env<4?env:env<6?0:env===6?1:2
+  scene.visible=fallback===0
+  sphere.visible=!playing
+  roofs.group.visible=env<4
+  rain.visible=!outside
+  space.update(t,day,playing?0:fallback)
   if(scene.visible){
    u.time.value=t;u.day.value=day
    roofs.update(t,day)

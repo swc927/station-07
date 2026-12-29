@@ -150,6 +150,40 @@ dd{color:var(--honey);margin:0;text-align:right}
 }
 @media(max-height:520px) and (max-width:935px) and (min-width:711px) and (pointer:fine){.keys{display:none}footer{justify-content:flex-end}#vistas{left:var(--pad);transform:none}}
 @media(max-height:520px) and (max-width:630px){#vistas,.observing #vistas{left:130px;right:157px;flex-wrap:wrap}}
+footer{justify-content:flex-end}.keys{display:none}
+#mediaBar{position:fixed;bottom:max(4.4vh,env(safe-area-inset-bottom));left:var(--pad);display:flex;gap:3px;padding:5px;border-radius:9px;background:#030e1be8}
+#mediaBar button{height:38px;padding:0 12px;border-radius:5px;color:#c0ccdb}
+#mediaBar button[aria-pressed=true]{background:#16364d;color:#87f2ff}
+#mediaBar button:hover{background:#22455b;color:white}
+#mediaBar #pauseFilm{padding:0 8px}
+#mediaBar #filmSpeed{padding:0 4px;font:12px Mono,monospace;width:49px}
+#mediaBar button#filmSpeed:hover{color:#fff}
+@media(min-width:936px) and (max-width:1150px){#vistas button{padding:0 7px}#mediaBar button{padding:0 7px}#mediaBar #pauseFilm{padding:0 4px}#mediaBar #filmSpeed{width:43px;font-size:11px}}
+#pauseFilm svg{height:17px;width:17px}
+#mediaBar #videoSet:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#mediaBar #videoSet[aria-pressed=true]:before{background:#5dffbf;box-shadow:0 0 9px #30ffbe80}
+body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"]) #mediaBar #videoSet:before{background:#fac675;box-shadow:none}
+#location{left:auto;right:var(--pad)}
+#sources .credits{font-size:13px}
+@media(max-width:1100px){#mediaBar button{padding:0 8px;font-size:13px}#location{font-size:12px}}
+@media(pointer:coarse),(max-width:710px){
+ #mediaBar{bottom:auto;top:113px;padding:3px;left:50%;transform:translateX(-50%)}
+ #mediaBar button{height:30px;font-size:12px;padding:0 8px}
+}
+@media(max-width:630px){#mediaBar{top:151px}#mediaBar button{font-size:12px;height:29px}}
+@media(max-height:520px){
+ #mediaBar{top:60px;bottom:auto;left:var(--pad);transform:none;padding:3px}
+ #mediaBar button{font-size:12px;height:28px}
+ #location{top:60px;bottom:auto}
+}
+@media(max-height:520px) and (max-width:630px){
+ #mediaBar{top:99px}
+ #location{top:99px}
+}
+@media(min-width:936px) and (max-width:1010px){
+ #vistas button{padding:0 7px}
+ #mediaBar button{padding:0 6px}
+}
 </style></head>
 <body>
 <canvas id="world" tabindex="-1" style="outline:none" aria-label="Horizon. Move the operator with WASD or select a destination."></canvas>
@@ -182,14 +216,24 @@ dd{color:var(--honey);margin:0;text-align:right}
 <button data-mode="2" data-glyph="topo" aria-pressed="false" aria-label="Topography" title="Topography (3)"></button>
 </nav>
 </footer>
+<div id="mediaBar" class="glass" role="group" aria-label="Window source">
+<button id="videoSet" aria-pressed="true" title="Moving footage (B)">Video</button>
+<button id="stillSet" aria-pressed="false" title="Original Horizon views (B)">Original</button>
+<button id="filmSpeed" aria-label="Window playback speed 1 times. Select to change." title="Change window speed">1×</button>
+<button id="pauseFilm" title="Pause window video (P)" aria-label="Pause window video"><svg viewBox="0 0 20 20" fill="currentColor"><path id="transport" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+</div>
 <nav id="vistas" class="glass" aria-label="City and universe">
-<button data-env="0" aria-pressed="true" title="Victoria Harbour">Harbour</button>
-<button data-env="1" aria-pressed="false" title="Earth from orbit">Earth orbit</button>
-<button data-env="2" aria-pressed="false" title="Cosmic Cliffs in the Carina Nebula">Carina</button>
-<button data-env="3" aria-pressed="false" title="Milky Way panorama">Milky Way</button>
+<button hidden data-env="0" aria-pressed="false" title="Victoria Harbour">Harbour</button>
+<button hidden data-env="1" aria-pressed="false" title="Earth from orbit">Earth orbit</button>
+<button hidden data-env="2" aria-pressed="false" title="Cosmic Cliffs in the Carina Nebula">Carina</button>
+<button hidden data-env="3" aria-pressed="false" title="Milky Way panorama">Milky Way</button>
+<button data-env="4" aria-pressed="true" title="Hong Kong time-lapse">Hong Kong</button>
+<button data-env="5" aria-pressed="false" title="Manhattan time-lapse">New York</button>
+<button data-env="6" aria-pressed="false" title="Aurora Australis from the ISS">ISS</button>
+<button data-env="7" aria-pressed="false" title="Flight through the Orion Nebula">Orion</button>
 <button id="windowView" aria-pressed="false" title="Unobstructed view (G)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 8V2h6m4 0h6v6M2 12v6h6m4 0h6v-6"/><circle cx="10" cy="10" r="3"/></svg><span>Look out</span></button>
 </nav>
-<button class="glass" data-source id="location"><span>Victoria Harbour</span><small>YouTube &amp; credits ↗</small></button>
+<button class="glass" data-source id="location"><span>Hong Kong</span><small>YouTube &amp; credits ↗</small></button>
 <div id="pad" class="touch" aria-label="Movement stick"><i></i></div>
 <div id="moves" class="touch"><button data-glyph="scan" id="sweep" aria-label="Scan"></button><button data-glyph="jump" id="leap" aria-label="Jump"></button></div>
 <button class="glass" id="act" hidden><kbd>E</kbd><span></span></button>
@@ -199,6 +243,8 @@ dd{color:var(--honey);margin:0;text-align:right}
 <div class="row"><h2>Explore Horizon</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
 <p>Walk up to the central projector to change its projection. Approach either instrument to inspect it. Select the floor or an exhibit to walk there automatically.</p>
 <dl>
+<dt>Video / original views</dt><dd>B</dd>
+<dt>Pause / resume video</dt><dd>P</dd>
 <dt>Cycle destinations</dt><dd>U</dd>
 <dt>Look out / back to room</dt><dd>G</dd>
 <dt>Move the operator</dt><dd>W A S D or arrows</dd>
@@ -210,14 +256,24 @@ dd{color:var(--honey);margin:0;text-align:right}
 <dt>Music / hide interface</dt><dd>M / H</dd>
 <dt>Return to entrance</dt><dd>Home</dd>
 </dl>
-<p>Choose a view at the bottom. Select Look out for an unobstructed view. Drag to pan and scroll or pinch to zoom. Press Esc to return.</p>
+<p>Choose Video for moving footage. Select 1× to slow the time-lapse to 0.75× or 0.5×. Original restores the four earlier backdrops. Morning and Night switch city clips and relight the room in space. Select Look out for an unobstructed view. Drag to pan and scroll or pinch to zoom. Press Esc to return.</p>
 <p>On touchscreens, push the stick all the way to run. Drag to look, pinch to zoom and tap the arrow to jump.</p>
-<button data-source>YouTube references &amp; image credits</button>
+<button data-source>Video sources &amp; image credits</button>
 </dialog>
 <dialog id="sources" aria-labelledby="sourceTitle">
 <div class="row"><h2 id="sourceTitle">Behind the view</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
-<h3>Watch on YouTube</h3>
-<p>These videos open online in a new tab. The observatory runs offline using photographs and satellite data. Its weather, lighting and orbit are simulated.</p>
+<h3>Window footage · Watch on YouTube</h3>
+<p>The room plays silent excerpts from downloadable editions of these videos. The scenes loop offline. The links open YouTube in a new tab.</p>
+<div class="links" id="recordedSources">
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=ZtuqrulAdgw">Hong Kong</a>
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=RwKjos0lwi8">New York</a>
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=QmQrRC6lerk">ISS aurora</a>
+<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=cAeYl5-Ibvw">Orion flight</a>
+</div>
+<p class="credits">198 Days in Hong Kong by Smaty SHI and New York City Skyline Timelapse 4K by David Schwab, via Wikimedia Commons. City excerpts are cropped, stabilised where needed, transcoded and looped under <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+<p class="credits">Aurora Australis, Expedition 29, Earth Science and Remote Sensing Unit, NASA Johnson Space Center. The Orion flight is a scientific visualisation from Hubble observations by NASA, ESA, STScI and NASA’s Universe of Learning. <a target="_blank" rel="noopener noreferrer" href="https://svs.gsfc.nasa.gov/30179/">ISS master</a> · <a target="_blank" rel="noopener noreferrer" href="https://svs.gsfc.nasa.gov/30957/">Orion master</a></p>
+<h3>Original views · YouTube references</h3>
+<p>These videos open online in a new tab. The original views use photographs and satellite data. Its weather, lighting and orbit are simulated.</p>
 <div class="links">
 <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=tKzVfFVvRu8">Lugard Road by day</a>
 <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=U39rTEH0jjc">Hong Kong at dusk</a>
@@ -232,7 +288,7 @@ dd{color:var(--honey);margin:0;text-align:right}
 <p><a target="_blank" rel="noopener noreferrer" href="https://svs.gsfc.nasa.gov/4851/">Deep Star Maps</a> by Ernie Wright, USRA and NASA Goddard. Webb’s <a target="_blank" rel="noopener noreferrer" href="https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/">Cosmic Cliffs</a> use infrared colour imagery by NASA, ESA, CSA and STScI.</p>
 </dialog>
 <dialog id="analysis"><div class="row"><h2 id="heading"></h2><button class="disc" data-glyph="close" aria-label="Close"></button></div><div id="readout"></div><p id="summary"></p></dialog>
-<div id="boot"><div><div class="name">HORIZON</div><div id="loading">Synchronizing instruments</div></div></div>
+<div id="boot"><div><div class="name">HORIZON</div><div id="loading">Loading the observatory</div></div></div>
 <!--LICENSES-->
 <!--BUNDLE-->
 </body></html>

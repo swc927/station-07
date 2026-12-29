@@ -68,8 +68,18 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180))})
  page.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url())})
  page.setDefaultTimeout(26000)
+ await page.addInitScript(()=>{
+  // Keep test references outside the renderer to verify video frames, not just button states.
+  const create=document.createElement
+  window.recordings=[]
+  document.createElement=function(tag,...args){
+   const el=create.call(this,tag,...args)
+   if(tag==='video')window.recordings.push(el)
+   return el
+  }
+ })
  await page.context().setOffline(true)
- await page.goto(pathToFileURL('dist/Horizon.html').href,{waitUntil:'commit'})
+ await page.goto(pathToFileURL('dist/Horizon-Motion.html').href,{waitUntil:'commit'})
  const p=await (await page.waitForSelector('#room')).contentFrame()
  await p.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
  const press=k=>page.keyboard.press(k),click=s=>p.locator(s).click()
@@ -88,10 +98,57 @@ try{
   console.log('PASS lighting switch and shortcut on '+id)
  }
  await checkRoom('neon')
+ const fromFilm=name=>p.evaluate(key=>{
+  const v=window.recordings.find(v=>v.dataset.clip===key&&v.src)
+  const out=document.createElement('canvas')
+  out.width=112;out.height=64
+  const context=out.getContext('2d')
+  context.drawImage(v,0,0,112,64)
+  return {pixels:Array.from(context.getImageData(0,0,112,64).data),time:v.currentTime,width:v.videoWidth,frames:v.getVideoPlaybackQuality().totalVideoFrames}
+ },name)
+ async function movement(index,name){
+  await click('[data-env="'+index+'"]')
+  await p.waitForFunction(key=>window.recordings.some(v=>v.dataset.clip===key&&v.src&&!v.paused&&v.currentTime>.13)&&document.body.dataset.footage==='playing',name)
+  const a=await fromFilm(name)
+  await press('h');await shot('motion-'+name,550);await press('h')
+  const b=await fromFilm(name)
+  const change=b.pixels.reduce((total,n,i)=>total+Math.abs(n-a.pixels[i]),0)/b.pixels.length
+  assert.equal(b.width,1920)
+  assert(a.time!==b.time&&a.frames<b.frames&&change>.025,'Video motion absent for '+name)
+  console.log('PASS',name,'frames',b.frames-a.frames,'mean change',change.toFixed(2))
+ }
+ for(const [index,name] of [[4,'hk-night'],[5,'ny-night'],[6,'iss'],[7,'orion']]){
+  await movement(index,name)
+  await click('#windowView');await press('h');await shot('motion-'+name+'-window',650);await press('h')
+  await click('#windowView')
+  if(index<6){
+   await press('t');await p.waitForFunction(()=>window.daylight()===1)
+   await movement(index,index===4?'hk-day':'ny-day')
+   await press('t');await p.waitForFunction(()=>window.daylight()===0)
+  }
+ }
+ await press('m');await p.waitForSelector('#tune[aria-pressed=true]')
+ await click('#filmSpeed')
+ assert(await p.evaluate(()=>window.recordings.some(v=>v.src&&v.playbackRate===.75)))
+ await click('#filmSpeed')
+ assert(await p.evaluate(()=>window.recordings.some(v=>v.src&&v.playbackRate===.5)))
+ await click('#filmSpeed')
+ await click('#pauseFilm')
+ await p.waitForFunction(()=>document.body.dataset.footage==='paused')
+ const paused=await fromFilm('orion')
+ await p.waitForTimeout(500)
+ assert(Math.abs((await fromFilm('orion')).time-paused.time)<.03)
+ assert.equal(await p.getAttribute('#tune','aria-pressed'),'true')
+ await press('p');await p.waitForFunction(()=>document.body.dataset.footage==='playing')
+ await press('m');await p.waitForSelector('#tune[aria-pressed=false]')
+ await press('u');await p.waitForSelector('[data-env="4"][aria-pressed=true]')
+ await click('#stillSet');await p.waitForFunction(()=>document.body.dataset.footage==='original')
+ assert(await p.evaluate(()=>window.recordings.every(v=>!v.src)))
+ console.log('PASS speed, movie pause, resume, separate audio, release and original views')
  await click('#windowView');await p.waitForSelector('body.observing',{state:'attached'})
  await shot('harbour-view',370)
  await click('#location');await p.waitForSelector('#sources[open]')
- assert.equal(await p.locator('#sources a[href^="https://www.youtube.com/watch?v="]').count(),5)
+ assert.equal(await p.locator('#sources a[href^="https://www.youtube.com/watch?v="]').count(),9)
  await press('Escape');await p.waitForSelector('#sources',{state:'hidden'})
  await press('g');await p.waitForSelector('body:not(.observing)',{state:'attached'})
  for(const [i,name] of [[1,'orbit'],[2,'carina'],[3,'galaxy']]){
@@ -109,6 +166,7 @@ try{
  await press('h');await shot('clean-night')
  await press('t');await p.waitForFunction(()=>window.daylight()===1);await shot('clean-day')
  await press('h');await press('t');await p.waitForFunction(()=>window.daylight()===0)
+ await press('b');await p.waitForFunction(()=>document.body.dataset.footage==='playing')
  await press('m');await p.waitForSelector('#tune[aria-pressed=true]')
  await p.locator('#tune').hover()
  await p.locator('#loudness').focus()
@@ -144,7 +202,7 @@ try{
   await page.setViewportSize({width,height});await p.waitForTimeout(220)
   const ok=await p.evaluate(()=>{
    const visible=e=>e.getBoundingClientRect().width>0
-   const rects=[...document.querySelectorAll('header button,#vistas button,.picks button,.hotkey,.touch button,#pad,.brand')].filter(visible).map(o=>o.getBoundingClientRect())
+   const rects=[...document.querySelectorAll('header button,#mediaBar button,#vistas button,.picks button,.hotkey,.touch button,#pad,.brand')].filter(visible).map(o=>o.getBoundingClientRect())
    return rects.every((r,i)=>r.right<=innerWidth+1&&r.left>=0&&r.bottom<=innerHeight+1&&rects.slice(i+1).every(q=>q.left>=r.right||r.left>=q.right||q.top>=r.bottom||r.top>=q.bottom))
   })
   assert(ok,'controls overlap at '+width)
@@ -183,16 +241,21 @@ try{
  device.on('pageerror',e=>errors.push(e.message))
  await device.context().setOffline(true)
  device.setDefaultTimeout(20000)
- await device.goto(pathToFileURL('dist/Horizon.html').href,{waitUntil:'commit'})
+ await device.goto(pathToFileURL('dist/Horizon-Motion.html').href,{waitUntil:'commit'})
  const phone=await (await device.waitForSelector('#room')).contentFrame()
  await phone.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
- await phone.locator('[data-env="1"]').tap()
+ await phone.locator('[data-env="6"]').tap()
+ await phone.waitForFunction(()=>document.body.dataset.footage==='playing')
+ await phone.locator('#pauseFilm').tap()
+ await phone.waitForFunction(()=>document.body.dataset.footage==='paused')
+ await phone.locator('#pauseFilm').tap()
+ await phone.waitForFunction(()=>document.body.dataset.footage==='playing')
  await phone.locator('#windowView').tap()
  await phone.waitForSelector('body.observing',{state:'attached'})
  await device.screenshot({path:'dist/orbit-touch.jpg',quality:94})
  await phone.locator('#windowView').tap()
  await phone.waitForSelector('body:not(.observing)',{state:'attached'})
- await phone.locator('[data-env="0"]').tap()
+ await phone.locator('[data-env="4"]').tap()
  await phone.locator('#chooseRoom').tap()
  await device.screenshot({path:'dist/rooms-touch.jpg',quality:94})
  await phone.locator('#roomExit').tap()

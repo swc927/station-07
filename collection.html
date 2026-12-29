@@ -13,7 +13,7 @@
 const view=document.getElementById('room')
 function roomAsset(i){return pool[i]}
 function enter(key){
- const title={neon:'Horizon',classic:'Relay 09',sky:'Aerie',src:'Station 07'}[key]
+ const title={neon:'Horizon Motion',classic:'Relay 09',sky:'Aerie',src:'Station 07'}[key]
  view.title=document.title=title+' · Night Shift'
  view.srcdoc=rooms[key].replace(/__BYTES_(\d+)__/g,(_,i)=>pool[i])
  view.focus()

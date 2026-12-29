@@ -1,14 +1,15 @@
+import {recordings} from './media.mjs'
 import {build} from 'esbuild'
 import {writeFile, appendFile, mkdir, rm} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
 import {spawnSync} from 'node:child_process'
 import {launch} from './browser.mjs'
 
-const raw='dist/render.h264',html='dist/render.html',output='dist/Horizon.mp4'
+const raw='dist/render.h264',html='dist/render.html',output='dist/Horizon-Motion.mp4'
 const score=process.argv[2]||'assets/master.flac'
 await mkdir('dist',{recursive:true})
 const code=(await build({entryPoints:['neon/film.js'],loader:{'.png':'dataurl','.jpg':'dataurl','.mp3':'dataurl'},bundle:true,minify:true,write:false})).outputFiles[0].text
-await writeFile(html,'<!doctype html><style>*{margin:0}canvas{display:block;width:100%;height:100vh}</style><body><canvas id="world"></canvas><script>'+code+'</script>')
+await writeFile(html,'<!doctype html><style>*{margin:0}canvas{display:block;width:100%;height:100vh}</style><body><canvas id="world"></canvas><script>'+await recordings(true)+';'+code+'</script>')
 const browser=await launch()
 try{
  const p=await browser.newPage({viewport:{width:1920,height:1080}})
@@ -20,8 +21,8 @@ try{
  await p.waitForSelector('body[data-ready]',{state:'attached',timeout:120000})
  await p.evaluate(()=>window.record())
 }finally{await browser.close()}
-const credit='Hong Kong Harbour Lugard Road, Day / Night by Benh LIEU SONG via Wikimedia Commons, projection and colour adapted, CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0/ . NASA Earth Observatory, NASA SVS, NASA ESA CSA STScI'
-const mux=spawnSync('ffmpeg',['-v','error','-y','-fflags','+genpts','-r','24','-i',raw,'-i',score,'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','256k','-movflags','+faststart','-metadata','title=Horizon · Night Relay','-metadata','comment='+credit,output],{stdio:'inherit'})
+const credit='Edited and looped excerpts. Hong Kong Time Lapse - 198 days in Hong Kong by Smaty SHI https://youtu.be/ZtuqrulAdgw and New York City Skyline Timelapse 4K by David Schwab https://youtu.be/RwKjos0lwi8 via Wikimedia Commons, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ . Aurora Australis, Earth Science and Remote Sensing Unit, NASA Johnson Space Center. Flight Through the Orion Nebula in Visible Light, NASA, ESA, STScI and NASA Universe of Learning.'
+const mux=spawnSync('ffmpeg',['-v','error','-y','-fflags','+genpts','-r','24','-i',raw,'-i',score,'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','256k','-movflags','+faststart','-metadata','title=Horizon Motion · Night Relay','-metadata','comment='+credit,output],{stdio:'inherit'})
 if(mux.status!==0)throw new Error('FFmpeg mux failed')
 const report=spawnSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',output],{encoding:'utf8'})
 const info=JSON.parse(report.stdout)

@@ -191,14 +191,14 @@ function emitter(g){
   }
  }
 }
-export function chamber(scene,renderer){
+export function chamber(scene,renderer,manual){
  const exterior=group(scene)
- const sky=city(exterior),rear=bays(scene),shine=lights(scene,renderer)
+ const sky=city(exterior,manual),rear=bays(scene),shine=lights(scene,renderer)
  floor(scene)
  const g=group(scene);framework(g);emitter(g);bake(g)
  g.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial){o.castShadow=true;o.receiveShadow=true}})
  const roof=group(scene);ceiling(roof);bake(roof);roof.position.y=2.4
- return {exterior,ready:sky.ready,update(t,d,env,outside){
-  shine(t,d,env);rear.update(t,d);sky.update(t,d,env,outside)
+ return {exterior,movie:sky.movie,ready:sky.ready,update(t,d,env,outside){
+  shine(t,d,env===6?1:env===7?2:env);rear.update(t,d);sky.update(t,d,env,outside)
  }}
 }

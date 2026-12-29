@@ -10,12 +10,12 @@ import {createHologram} from './holo.js'
 import {group,mesh,shade,ring,star,gold,beam,V,pi} from './kit.js'
 import {sites,clamp,blend} from './motion.js'
 
-export function createStage(canvas){
+export function createStage(canvas,manual=false){
  const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.907
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.042,750)
- const hall=chamber(scene,renderer),panels=instruments(scene),hero=createExplorer(),hologram=createHologram()
+ const hall=chamber(scene,renderer,manual),panels=instruments(scene),hero=createExplorer(),hologram=createHologram()
  scene.add(hero.group,hologram.group)
  hero.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}})
  hologram.group.position.y=.588;hologram.group.scale.setScalar(3.11)
@@ -73,7 +73,7 @@ export function createStage(canvas){
   if(mark){target.position.set(mark.x,0,mark.z);pin.position.y=.19+.044*Math.sin(t*6);pin.rotation.y=t*2.69}
   composer.render()
  }
- return {camera,render,pick,resize,ready:hall.ready,images:panels.images}
+ return {camera,render,movie:hall.movie,pick,resize,ready:hall.ready,images:panels.images}
 }
 export function pose(cam,x,y,z,a,b,c,fov){
  cam.position.set(x,y,z);cam.lookAt(a,b,c);cam.fov=fov;cam.updateProjectionMatrix()

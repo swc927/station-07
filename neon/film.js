@@ -1,9 +1,10 @@
+import {frameTrack} from './frame-track.js'
 import { analyserBands } from './fft.js'
 import {createStage,pose} from './stage.js'
 import {reel} from './reel.js'
 import score from '../assets/score.mp3'
 const canvas=document.getElementById('world')
-const scene=createStage(canvas)
+const scene=createStage(canvas,frameTrack)
 const fps=24,secs=90
 async function start(){
  const ctx=new OfflineAudioContext(1,48000*secs,48000)
@@ -15,13 +16,14 @@ async function start(){
  for(let n=0;n<secs*fps;n++)ctx.suspend(n/fps).then(()=>{all.push(read());ctx.resume()})
  await ctx.startRendering()
  console.log('FFT',all.length,Math.max(...all[22]))
- const feed=(t,v)=>{
-  const {shot,p,mode,scan,day,env,outside}=reel(t)
+ const feed=async(t,v)=>{
+  const {shot,p,mode,scan,day,env,outside,tape}=reel(t)
+  await scene.movie.cue(env,day,tape)
   pose(scene.camera,...shot)
   scene.render(t,p,v,mode,scan,null,false,day,env,outside)
  }
  while(!scene.ready())await new Promise(r=>requestAnimationFrame(r))
- feed(0,bins)
+ await feed(0,bins)
  await new Promise(r=>setTimeout(r,350))
 
  window.record=async()=>{
@@ -34,7 +36,7 @@ async function start(){
   for(let n=0;n<secs*fps;n++){
    if(error)throw error
    if(encoder.encodeQueueSize>4)await new Promise(cb=>encoder.addEventListener('dequeue',cb,{once:true}))
-   feed(n/fps,all[n])
+   await feed(n/fps,all[n])
    const frame=new VideoFrame(canvas,{timestamp:Math.round(n*1e6/fps)})
    encoder.encode(frame,{keyFrame:n%(fps*2)===0});frame.close()
    if(n%48===47){

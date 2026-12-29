@@ -6,5 +6,6 @@ dist/
 *.wav
 *.log
 *.mp4
+!assets/motion/*.mp4
 *.zip
 test-results/
