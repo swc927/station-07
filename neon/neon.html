@@ -227,17 +227,39 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 @media(max-height:520px){#timeline{width:75px}#nowShowing{display:none}}
 #mediaBar #replay{gap:5px;color:#98eeff;padding:0 8px;margin-right:5px}
 #replay svg{width:17px;height:17px}#replay span{font-size:12px}
-#viewList #longGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#viewList #longGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
 #viewList .featured{border-color:#f8bc6e99}
 #viewList #longGrid .featured img{object-position:50% 45%}
 @media(max-width:1220px){#replay span{display:none}#mediaBar #replay{margin:0;padding:0 5px}}
 @media(min-width:936px) and (max-width:1020px){#timeline{width:54px}#position{gap:5px;margin-right:6px}}
 @media(max-width:850px){
- #viewList #longGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
- #viewList #longGrid .featured{grid-column:1/-1}
- #viewList #longGrid .featured img{height:130px;object-position:50% 47%}
+ #viewList #longGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #viewList #longGrid img{height:98px}
 }
-@media(max-width:700px){#viewList #longGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#viewList #longGrid .featured img{height:118px}}
+@media(max-width:700px){#viewList #longGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#viewList #longGrid img{height:auto}}
+#viewList{width:1100px}
+#viewList #longGrid small{font-size:11px}
+.mission.observing #shade{display:none}
+.mission #replay span{display:none}
+.mission #mediaBar #replay{margin:0;padding:0 5px}
+#mediaBar #openChapters{padding:0 7px;color:#93f2ff;font-size:13px;gap:5px}
+#openChapters svg{width:16px}
+#chapters{width:770px;background:linear-gradient(125deg,#0e2639,#06101e);border-radius:15px}
+#chapters h2{font-size:26px;color:white}
+#chapters p{margin:9px 0 17px}
+#flightGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#flightGrid button{position:relative;display:block;border:1px solid #70cdea52;border-radius:8px;overflow:hidden;background:#112839;text-align:left}
+#flightGrid button:hover{border-color:#7df6ff}
+#flightGrid img{width:100%;display:block}
+#flightGrid small{position:absolute;top:7px;right:7px;border-radius:4px;padding:4px 6px;background:#020b18db;color:#fff;font:12px Mono,monospace}
+#flightGrid b{display:block;margin:9px;font:600 15px Space,sans-serif}
+#chapters nav{display:flex;gap:10px 19px;flex-wrap:wrap;margin-top:17px}
+#chapters a{color:#93f2ff;text-underline-offset:4px;font-size:14px}
+@media(max-width:1240px){.mission #timeline{width:65px}.mission #position{gap:5px;margin-right:3px}}
+@media(max-width:1100px){#openChapters svg{display:none}}
+@media(max-width:1010px) and (min-width:936px){.mission #timeline{width:46px}#mediaBar #openChapters{font-size:12px;padding:0 3px}}
+@media(max-width:700px){#chapters{padding:14px}#flightGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#flightGrid b{margin:7px;font-size:13px}#chapters h2{font-size:20px}#chapters p{font-size:12px}}
+@media(max-width:410px){.mission #timeline{width:54px}#mediaBar #openChapters{font-size:12px;padding:0 3px}.mission #timecode{font-size:10px}}
 </style></head>
 <body>
 <canvas id="world" tabindex="-1" style="outline:none" aria-label="Horizon. Move the operator with WASD or select a destination."></canvas>
@@ -276,6 +298,7 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <button id="filmSpeed" aria-label="Window playback speed 1 times. Select to change." title="Change window speed">1×</button>
 <button id="pauseFilm" title="Pause window video (P)" aria-label="Pause window video"><svg viewBox="0 0 20 20" fill="currentColor"><path id="transport" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
 <button id="replay" title="Replay launch (R)" aria-label="Replay launch" disabled><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1.6 7M4 4v6h6"/></svg><span>Replay</span></button>
+<button id="openChapters" aria-haspopup="dialog" title="Flight chapters (C)" disabled><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 4h2m3 0h13M1 10h2m3 0h13M1 16h2m3 0h13"/></svg>Chapters</button>
 <div id="position"><input type="range" aria-label="Window video position" id="timeline" min="0" step="0.1" value="0" disabled><span id="timecode">Loading…</span></div>
 </div>
 <nav id="vistas" class="glass" aria-label="City and universe">
@@ -299,11 +322,21 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <h3>Earlier clips</h3><div class="group" id="motionGrid"></div>
 <h3>Original views</h3><div class="group" id="originalGrid"></div>
 </dialog>
+<dialog id="chapters" aria-labelledby="chapterTitle">
+<div class="row"><h2 id="chapterTitle">Falcon Heavy · GOES-U</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<p>NASA Kennedy Space Center · 25 June 2024 · 10:17 at 1×<br>Choose a chapter to watch the full frame. Each starts a few seconds before the event.</p>
+<div id="flightGrid"></div>
+<nav aria-label="Full NASA broadcast on YouTube">
+<a href="https://www.youtube.com/watch?v=F4HH_fL7QVk&amp;t=4414s" target="_blank" rel="noopener noreferrer">Launch on YouTube ↗</a>
+<a href="https://www.youtube.com/watch?v=F4HH_fL7QVk&amp;t=4910s" target="_blank" rel="noopener noreferrer">Booster return ↗</a>
+<a href="https://www.youtube.com/watch?v=F4HH_fL7QVk&amp;t=17296s" target="_blank" rel="noopener noreferrer">Final burn &amp; deployment ↗</a>
+</nav></dialog>
 <dialog id="guide">
 <div class="row"><h2>Explore Horizon</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
 <p>Walk up to the central projector to change its projection. Approach either instrument to inspect it. Select the floor or an exhibit to walk there automatically.</p>
 <dl>
 <dt>Choose the view outside</dt><dd>O</dd>
+<dt>Flight chapters in To orbit</dt><dd>C</dd>
 <dt>Replay Falcon Heavy launch</dt><dd>R</dd>
 <dt>Pause / resume video</dt><dd>P</dd>
 <dt>Cycle destinations</dt><dd>U</dd>
@@ -317,13 +350,15 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <dt>Music / hide interface</dt><dd>M / H</dd>
 <dt>Return to entrance</dt><dd>Home</dd>
 </dl>
-<p>Open Choose view to select a recording, an earlier view or your own local video. The long recordings play at 1×. Drag the timeline to seek. The city flights include cuts. Earth from ISS holds a single view for 15 minutes. Press U to cycle within the current group. Choose Falcon Heavy for the GOES-U mission. Press R to replay from the pad. Liftoff is about ten seconds in.</p>
+<p>Open Choose view to select a recording, an earlier view or your own local video. The long recordings play at 1×. Drag the timeline to seek. The city flights include cuts. Earth from ISS holds a single view for 15 minutes. Press U to cycle within the current group. Choose To orbit for both booster landings. Press C to jump to an event. Choose Falcon Heavy for the earlier single-camera view. Press R to replay from the pad. Liftoff is about ten seconds in.</p>
 <p>For earlier clips, select 1× to slow playback. B toggles the two earlier groups. Morning and Night change the earlier city clips. Select Look out for an unobstructed view. Drag to pan and scroll or pinch to zoom. Press Esc to return.</p>
 <p>On touchscreens, push the stick all the way to run. Drag to look, pinch to zoom and tap the arrow to jump.</p>
 <button data-source>Video sources &amp; image credits</button>
 </dialog>
 <dialog id="sources" aria-labelledby="sourceTitle">
 <div class="row"><h2 id="sourceTitle">Behind the view</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<h3>To orbit · Falcon Heavy and twin landings</h3>
+<p class="credits">NASA/Chris Chamberland, 25 June 2024. The 10:17 window uses the <a href="https://images.nasa.gov/details/KSC-20240625-VP-CDC01-0001-GOES_U_Live_Launch_Coverage_720p-M7629" target="_blank" rel="noopener noreferrer">NASA broadcast archive</a> at normal speed, with onboard views, camera switches, brief signal slates and the orbital map. Open <a href="https://www.youtube.com/watch?v=F4HH_fL7QVk&amp;t=4414s" target="_blank" rel="noopener noreferrer">NASA’s longer YouTube coverage</a> for commentary and the later deployment.</p>
 <h3>SpaceX Falcon Heavy · GOES-U</h3>
 <p class="credits">NASA/Chris Chamberland, Kennedy Space Center, 25 June 2024. A single camera follows the launch from the roof of the Vehicle Assembly Building. The silent 2:54 excerpt uses the <a target="_blank" rel="noopener noreferrer" href="https://images.nasa.gov/details/KSC-20240625-MH-AJN01-0001-GOES_U_Isolated_Launch_and_Landing_Views-M7629.mov">NASA camera recording</a>. Watch <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=KvhJd23TNAI">NASA Kennedy’s edit on YouTube</a>.</p>
 <h3>Normal speed · Recordings</h3>

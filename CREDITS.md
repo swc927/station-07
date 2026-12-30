@@ -1,10 +1,16 @@
-# Horizon Launch · Film, image and music credits
+# Horizon Mission · Film, image and music credits
 
 Keep this file with the preview stills and tour. In the app, choose **Look out → YouTube & credits** for the sources.
 
 ## Normal speed recordings
 
-The five long recordings are silent H.264 excerpts transcoded at 24 frames per second for the city and ISS views and 30 frames per second for Falcon Heavy, with their original timing. The normal speed group plays them at 1×, with a hard restart at the end. The camera moves and edits come from the source footage. No additional time compression, ping-pong motion or looping within a recording was applied. A dome projection adjusts framing, colour and exposure. The image cards and screen captures show excerpts from these sources. No agency or creator endorsement is implied.
+The six long recordings are silent H.264 excerpts transcoded at 24 frames per second for the city and ISS views, 30 for Falcon Heavy and 29.97 for To orbit, with their original timing. The normal speed group plays them at 1×, with a hard restart at the end. The camera moves and edits come from the source footage. No additional time compression, ping-pong motion or looping within a recording was applied. A dome projection adjusts framing, colour and exposure. The image cards and screen captures show excerpts from these sources. No agency or creator endorsement is implied.
+
+### To orbit · GOES-U flight and booster recovery
+
+[NASA Kennedy broadcast archive](https://images.nasa.gov/details/KSC-20240625-VP-CDC01-0001-GOES_U_Live_Launch_Coverage_720p-M7629) · [Full NASA YouTube broadcast](https://www.youtube.com/watch?v=F4HH_fL7QVk&t=4414s) · [Booster recovery](https://science.nasa.gov/blogs/goes/2024/06/25/falcon-heavy-side-boosters-stick-the-landing/) · [First coast](https://science.nasa.gov/blogs/goes/2024/06/25/goes-u-satellite-now-in-coast-phase/).
+
+NASA/Chris Chamberland, Kennedy Space Center, 25 June 2024. NASA programme with SpaceX onboard cameras, external tracking and trajectory graphics. Silent 1280 × 720 excerpt from 01:10:50 through 01:21:07 in the agency archive, resampled from 59.94 fps to 29.97 fps. Broadcast camera cuts and technical slates at 4:46 and 4:59–5:02 are retained. The flight reaches the first coast phase. Later burns and satellite deployment are available on YouTube. The two editions have different starting offsets. The window extends the edges and continues nearby sky behind the upper left controls. **Look out** shows the full broadcast frame and clock. The chapter images and preview are from the same source. No YouTube audio or stream is packaged.
 
 ### SpaceX Falcon Heavy · GOES-U
 

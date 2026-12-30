@@ -1,4 +1,4 @@
-import {nextView,launchView,localView,firstFilm,recordings} from './recordings.js'
+import {nextView,launchView,missionView,chapters,localView,firstFilm,recordings} from './recordings.js'
 import {installChooser,viewName,clock} from './views.js'
 import {createStage} from './stage.js'
 import {createPlayer} from './audio.js'
@@ -10,7 +10,7 @@ import {home,step,jump,sites,stationTarget,near,pathTo,dist,clamp,sin,cos,hypot,
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const world=$('world'),keys=new Set(),active=new Map(),axes={x:0,z:0},body=document.body
 const hero=home(),view=orbit()
-const modal=()=>$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
+const modal=()=>$('chapters').open||$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
 const key=k=>Number(keys.has(k))
 const next=()=>new Promise(r=>requestAnimationFrame(r))
 let scene,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
@@ -37,14 +37,14 @@ function stopInput(){
 function straighten(){
  hero.speed=hero.vx=hero.vz=0;cancelWalk();stopInput();$('tooltip').hidden=true
 }
-let env=parent.savedView??launchView,lens=null
+let env=parent.savedView??missionView,lens=null
 const recent=[0,4]
 const timeline=$('timeline')
 timeline.oninput=()=>scene?.movie.seek(+timeline.value)
 function transport(){
  if(env<8)return
  const v=scene.movie.progress()
- timeline.disabled=$('replay').disabled=!v
+ timeline.disabled=$('openChapters').disabled=$('replay').disabled=!v
  if(v){
   if(+timeline.max!==v.duration)timeline.max=v.duration
   if(Math.abs(+timeline.value-v.currentTime)>.07)timeline.value=v.currentTime
@@ -56,6 +56,21 @@ function switchSet(set){selectWorld(recent[set])}
 $('videoSet').onclick=()=>switchSet(1)
 $('stillSet').onclick=()=>switchSet(0)
 $('replay').onclick=()=>scene?.movie.replay()
+$('openChapters').onclick=()=>{
+ straighten();$('chapters').showModal();$('chapters').scrollTop=0
+}
+for(const [at,label] of chapters){
+ const btn=document.createElement('button'),pic=new Image(),text=document.createElement('b'),time=document.createElement('small')
+ pic.src='views/flight-'+at+'.jpg';pic.alt=''
+ text.textContent=label;time.textContent=clock(at)
+ btn.append(pic,time,text)
+ btn.dataset.cue=at
+ btn.onclick=()=>{
+  $('chapters').close()
+  setView(true);scene.movie.replay(at)
+ }
+ $('flightGrid').append(btn)
+}
 $('pauseFilm').onclick=()=>scene?.movie.toggle()
 $('filmSpeed').onclick=()=>{
  if(!scene)return
@@ -99,7 +114,9 @@ function selectWorld(n){
  $('filmSpeed').hidden=!recorded||long
  $('pauseFilm').hidden=!recorded
  $('position').hidden=!long
- $('replay').hidden=n!==launchView
+ $('replay').hidden=n!==launchView&&n!==missionView
+ $('openChapters').hidden=n!==missionView
+ body.classList.toggle('mission',n===missionView)
  all('[data-env]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.env===n))
  $('location').querySelector('span').textContent=$('nowShowing').textContent=viewName(n)
  if(lens)setView(true)
@@ -126,7 +143,9 @@ function syncCamera(){
   const {yaw,pitch,fov}=lens
   cam.position.set(0,1.8,-7.1)
   cam.rotation.set(-pitch,yaw,0,'YXZ')
-  cam.fov=fov;cam.updateProjectionMatrix()
+  // Keep the entire 16:9 broadcast between the controls, even in portrait.
+  const fit=env===missionView?Math.min(body.classList.contains('clear')?1:.76,cam.aspect*9/16):1
+  cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)/fit)*180/Math.PI;cam.updateProjectionMatrix()
  }else follow(cam,hero,view)
  cam.updateMatrixWorld()
 }
@@ -190,7 +209,7 @@ addEventListener('keydown',e=>{
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
  if(e.target.tagName==='INPUT'){
-  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','r','?','escape'].includes(k))return
+  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','r','c','?','escape'].includes(k))return
   world.focus({preventScroll:true})
  }
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
@@ -202,7 +221,8 @@ addEventListener('keydown',e=>{
   cancelWalk();return
  }
  if(k==='b'){if(env>=8)$('chooseView').click();else switchSet(Number(env<4));return}
- if(k==='r'&&env===launchView){scene.movie.replay();return}
+ if(k==='c'&&env===missionView){$('openChapters').click();return}
+ if(k==='r'&&(env===launchView||env===missionView)){scene.movie.replay();return}
  if(k==='o'){$('chooseView').click();return}
  if(k==='p'&&env>=4){scene.movie.toggle();return}
  if(k==='u'){selectWorld(nextView(env));return}

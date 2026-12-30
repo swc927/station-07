@@ -1,4 +1,4 @@
-import {recordings,firstFilm,localView,launchView} from './recordings.js'
+import {recordings,firstFilm,localView,missionView} from './recordings.js'
 // Indices 0–7 are also used by the original film exporter.
 const catalog=[
  ['Victoria Harbour','harbour','Hong Kong · Panorama'],
@@ -28,7 +28,7 @@ export function installChooser(select,onFile,stop){
    length.textContent=duration;button.append(length)
   }
   const grid=byId(index>=firstFilm?'longGrid':index>=4?'motionGrid':'originalGrid')
-  if(index===launchView){button.className='featured';grid.prepend(button)}
+  if(index===missionView){button.className='featured';grid.prepend(button)}
   else grid.append(button)
  }
  byId('myVideo').dataset.env=localView

@@ -1,4 +1,4 @@
-import {recordings,firstFilm,localView,launchView} from './recordings.js'
+import {recordings,firstFilm,localView,launchView,missionView} from './recordings.js'
 import * as T from 'three'
 import {mesh} from './kit.js'
 
@@ -45,7 +45,7 @@ export function movies(parentGroup,manual){
  let current=-1,clips=[],held=[],rate=1,paused=false,problem=null
  let request,file
  const offsets=manual?{}:(parent.filmOffsets??={})
- const u={azimuth:{value:0},launch:{value:false},gain:{value:1},heightBias:{value:0},aspect:{value:16/9},night:{value:null},morning:{value:null},day:{value:0},subject:{value:0}}
+ const u={mission:{value:false},azimuth:{value:0},launch:{value:false},gain:{value:1},heightBias:{value:0},aspect:{value:16/9},night:{value:null},morning:{value:null},day:{value:0},subject:{value:0}}
  const material=new T.ShaderMaterial({
   uniforms:u,side:T.BackSide,depthWrite:false,
   vertexShader:`varying vec3 ray;
@@ -54,7 +54,7 @@ export function movies(parentGroup,manual){
    varying vec3 ray;
    uniform sampler2D night,morning;
    uniform float day,subject,heightBias,aspect,gain,azimuth;
-   uniform bool launch;
+   uniform bool launch,mission;
    // A cylindrical screen keeps the recorded horizon level as the player turns.
    // The side returns are dimmed continuations beyond the camera's real field.
    void main(){
@@ -72,11 +72,16 @@ export function movies(parentGroup,manual){
     if(launch&&!inBay){
      u=tan(clamp(a,-1.45,1.45))/2.012;
      v=.5+tan(h)/(max(.1,cos(a))*1.132);
+     if(mission&&(abs(u)>.5||v<0.||v>1.)){
+      gl_FragColor=vec4(.001,.004,.009,1.);return;
+     }
     }
     // Reflect a narrow strip of the edges, keeping a single rocket in the sky.
     float s=.5+sign(u)*(.5-abs(.5-min(launch?.579:.96,abs(u))));
     vec2 xy=vec2(s,clamp(v,.003,.997));
     vec3 pixels=texture2D(night,xy).rgb;
+    // Continue nearby sky under the top-left HUD. Look out retains the source clock.
+    if(mission&&inBay&&s<.18&&v>.84)pixels=texture2D(night,vec2(.18,xy.y)).rgb;
     if(launch&&v>1.)pixels=mix(pixels,texture2D(night,vec2(.16,.97)).rgb,smoothstep(1.,1.045,v));
     if(day>.0001&&!space)pixels=mix(pixels,texture2D(morning,xy).rgb,day);
     // VideoTexture supplies encoded RGB. Lights and reflections use linear space.
@@ -161,7 +166,8 @@ export function movies(parentGroup,manual){
    const film=films[current-firstFilm]
    u.subject.value=film?.subject??(current-4)
    // Place the launch in the bay left of the projector, then centre it in Look out.
-   u.launch.value=current===launchView
+   u.mission.value=current===missionView
+   u.launch.value=current===launchView||u.mission.value
    u.azimuth.value=u.launch.value&&!outside?-.212:0
    u.heightBias.value=film?.bias??0
    u.gain.value=film?.gain??1
@@ -172,10 +178,10 @@ export function movies(parentGroup,manual){
   dome.visible=ready||held.length>0||!!(active&&u.night.value)
   return dome.visible
  }
- function replay(){
+ function replay(time=0){
   const v=progress()
   if(!v)return
-  seek(0)
+  seek(time)
   if(paused)toggle()
  }
  function speed(){
