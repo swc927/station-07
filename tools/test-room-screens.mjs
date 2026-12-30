@@ -32,22 +32,20 @@ try{
  await click('#marketButton')
  const panels=find('#markets article')
  const symbols=await panels.evaluateAll(nodes=>nodes.map(p=>p.querySelector('.symbol').value))
- assert.equal(symbols.length,20)
- assert.equal(new Set(symbols).size,20,'Every screen needs a different default ticker')
+ assert.equal(symbols.length,50)
+ assert.equal(new Set(symbols).size,50,'Every screen needs a different default ticker')
  assert(symbols.every(s=>s&&s!=='custom'))
- // Replace only canvas-only crypto feeds with unused public tickers. This gives
- // every face a distinct, measurable widget without exposing test hooks in-game.
- for(let i=0;i<symbols.length;i++){
-  const panel=panels.nth(i)
-  if(await panel.getAttribute('data-market')!=='crypto')continue
-  await click('.screenNav [data-screen="'+(i+1)+'"]')
-  await panel.locator('[data-kind=stocks]').click()
-  const select=panel.locator('.symbol')
-  const options=await select.evaluate(el=>[...el.options].map(o=>o.value))
-  symbols[i]=options.find(s=>s!=='custom'&&!symbols.includes(s))
-  assert(symbols[i],'Expected an unused stock preset for screen '+(i+1))
-  await select.selectOption(symbols[i])
- }
+ // Give every face a unique fixture ticker to measure its projection.
+ // Use the real controls, with no network calls and no hooks in the player.
+ const fixtures=await panels.evaluateAll(nodes=>nodes.map((panel,i)=>{
+  panel.querySelector('[data-kind=stocks]').click()
+  const select=panel.querySelector('.symbol'),custom=panel.querySelector('.custom')
+  select.value='custom'
+  select.dispatchEvent(new Event('change'))
+  custom.value='QA'+String.fromCharCode(65+Math.floor(i/26),65+i%26)
+  custom.dispatchEvent(new Event('input'))
+  return custom.value
+ }))
  await close()
  assert.deepEqual(errors,[])
  assert.equal(embeds,0)
@@ -56,38 +54,38 @@ try{
  const layers=find('body > .quoteLayer:visible:has(iframe)')
  async function inRoom(){
   await find('#marketButton').waitFor()
-  await layers.nth(19).waitFor()
-  assert.equal(await layers.count(),20)
+  await layers.nth(49).waitFor()
+  assert.equal(await layers.count(),50)
   assert.equal(await find('body.reading,body.watching,body.observing,#markets[open]').count(),0)
  }
  await inRoom()
- for(let i=0;embeds<20&&i<30;i++)await page.waitForTimeout(100)
- assert.equal(embeds,20)
- console.log('PASS 20 distinct defaults and one-click Connect all in the walkable room')
+ for(let i=0;embeds<50&&i<30;i++)await page.waitForTimeout(100)
+ assert.equal(embeds,50)
+ console.log('PASS 50 distinct defaults and one-click Connect all in the walkable room')
 
  const targets=await layers.evaluateAll(nodes=>nodes.map(node=>{
   const r=node.getBoundingClientRect(),frame=node.querySelector('iframe')
   const {symbol}=JSON.parse(decodeURIComponent(new URL(frame.src).hash.slice(1)))
   return {x:r.x+r.width/2,y:r.y+r.height/2,symbol:symbol.split(':').pop(),title:frame.title}
  }))
- assert.deepEqual(new Set(targets.map(t=>t.symbol)),new Set(symbols))
+ assert.deepEqual(new Set(targets.map(t=>t.symbol)),new Set(fixtures))
  for(const {x,y,symbol} of targets){
-  const expected=String(symbols.indexOf(symbol)+1)
+  const expected=String(fixtures.indexOf(symbol)+1)
   assert(x>0&&x<1440&&y>0&&y<810,'Offscreen centre for '+symbol)
   await page.mouse.click(x,y)
   await find('#markets[open]').waitFor({timeout:4000}).catch(()=>assert.fail('Missed screen '+expected+' ('+symbol+')'))
   assert.equal(await find('.screenNav [aria-pressed=true]').getAttribute('data-screen'),expected)
-  assert.equal(await find('#markets article[data-selected=true] .symbol').inputValue(),symbol)
+  assert.equal(await find('#markets article[data-selected=true] .custom').inputValue(),symbol)
   await close()
   await inRoom()
  }
- console.log('PASS all 20 3D screen centres open their matching editor and ticker')
+ console.log('PASS all 50 3D screen centres open their matching editor and ticker')
 
  // Measure the actual projected widget for the chosen instrument. Changing
  // the selector alone cannot pass if the camera still faces another screen.
  const selector=find('#readSelect')
  async function checkZoom(n){
-  const title=targets.find(target=>target.symbol===symbols[n-1]).title
+  const title=targets.find(target=>target.symbol===fixtures[n-1]).title
   const {width}=page.viewportSize()
   await room.waitForFunction(({title,width,n})=>{
    if(innerWidth!==width||!document.body.classList.contains('reading')||
@@ -109,11 +107,11 @@ try{
  }
  await find('#world').focus()
  await page.keyboard.press('ArrowLeft')
- await checkZoom(19)
+ await checkZoom(49)
  await page.keyboard.press('ArrowRight')
- await checkZoom(20)
+ await checkZoom(50)
  await click('#readEdit')
- assert.equal(await find('#markets[open] article[data-selected=true] .symbol').inputValue(),symbols[19])
+ assert.equal(await find('#markets[open] article[data-selected=true] .custom').inputValue(),fixtures[49])
  await click('.screenNav [data-screen="2"]')
  await click('#zoomSelected')
  await checkZoom(2)
@@ -134,7 +132,7 @@ try{
   const r=face?.getBoundingClientRect()
   return r&&Math.abs(r.left+r.width/2-x)<1
  },targets[0],{timeout:5000})
- console.log('PASS 20 centred zoom views, arrows, editor, Escape and mobile return')
+ console.log('PASS 50 centred zoom views, arrows, editor, Escape and mobile return')
 
  // Movement must work with widgets still loaded. Confirm that the projected
  // screens move in the opposite direction and return with the home camera.
@@ -152,13 +150,13 @@ try{
   await page.setViewportSize({width,height})
   await room.waitForFunction(w=>{
    const panels=[...document.querySelectorAll('body > .quoteLayer:not([hidden])')]
-   return innerWidth===w&&panels.length===20&&panels.every(el=>{
+   return innerWidth===w&&panels.length===50&&panels.every(el=>{
     const r=el.getBoundingClientRect()
     return r.width>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight
    })
   },width,{timeout:5000})
  }
- console.log('PASS walking, Home and 20 screens in portrait and landscape')
+ console.log('PASS walking, Home and 50 screens in portrait and landscape')
  for(const hidden of [true,false]){
   await click('#marketButton')
   await click('#showPanels')
@@ -176,20 +174,20 @@ try{
  await page.keyboard.press('j')
  await inRoom()
  await click('#marketButton')
- if(await room.evaluate(()=>!!document.body.moveBefore))assert.equal(embeds,20,'Widgets reloaded')
+ if(await room.evaluate(()=>!!document.body.moveBefore))assert.equal(embeds,50,'Widgets reloaded')
  // Reconnect one disconnected row through the original editor action.
  await click('.screenNav [data-screen="1"]')
  await click('#leftScreen .connect')
- assert.equal(await find('#markets [data-slot][data-state=public]').count(),19)
+ assert.equal(await find('#markets [data-slot][data-state=public]').count(),49)
  await click('#roomConnect')
  await inRoom()
- assert.equal(await find('#markets [data-slot][data-state=public]').count(),20)
+ assert.equal(await find('#markets [data-slot][data-state=public]').count(),50)
  await click('#marketButton')
  await click('#endFeeds')
  consent=false
  await close()
  assert.equal(await find('.quoteLayer iframe').count(),0)
- assert.equal(await find('#markets [data-slot][data-state=off]').count(),20)
+ assert.equal(await find('#markets [data-slot][data-state=off]').count(),50)
  assert.deepEqual(errors,[])
  console.log('PASS room screen toggle, Look out, wall round trip, editor reconnect and disconnect')
 }finally{await browser.close()}

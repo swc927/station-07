@@ -1,5 +1,6 @@
 import {nextView,launchView,missionView,chapters,localView,firstFilm,recordings} from './recordings.js'
 import {installChooser,viewName,clock} from './views.js'
+import {wallCamera} from './wall-hardware.js'
 import {installMarkets} from './markets.js'
 import {createStage} from './stage.js'
 import {createPlayer} from './audio.js'
@@ -148,7 +149,7 @@ for(let i=1;i<=5;i++){
  const button=document.createElement('button')
  button.textContent=i
  button.dataset.bank=i
- button.title='Column '+i
+ button.title='Screens '+((i-1)*10+1)+'–'+(i*10)
  button.setAttribute('aria-label',button.title)
  document.querySelector('.wallBank').append(button)
 }
@@ -185,7 +186,7 @@ function readScreen(index){
 function syncCamera(){
  if(!scene)return
  const cam=scene.camera
- cam.near=watching?bank?1.9:7.5:.042
+ cam.near=.042
  if(reading>=0){
   const face=scene.markets.screens[reading],{width,height}=face.geometry.parameters
   const distance=1.85,fit=Math.min(.72,1-2*(readBarHeight+12)/innerHeight)
@@ -196,13 +197,7 @@ function syncCamera(){
   cam.fov=2*Math.atan(span/(2*distance))*180/Math.PI
   cam.updateProjectionMatrix()
  }else if(watching){
-  const a=bank?(3-bank)*Math.PI/8:0
-  cam.position.set(0,3.3,bank?0:-5.5)
-  cam.rotation.set(0,Math.PI+a,0,'YXZ')
-  const usable=1-Math.min(.44,(innerWidth<=660?188:112)/innerHeight)
-  const half=bank?Math.max(.38/usable,.215/cam.aspect):Math.max(.30/usable,.70/cam.aspect)
-  cam.fov=2*Math.atan(half)*180/Math.PI
-  cam.updateProjectionMatrix()
+  wallCamera(cam,bank)
  }else if(lens){
   const {yaw,pitch,fov}=lens
   cam.position.set(0,1.8,-7.1)

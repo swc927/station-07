@@ -70,7 +70,7 @@
  #markets input,#markets select{font-size:16px}
  #markets .options{gap:6px}#markets .options button{padding:8px 7px}
 }
-#markets .screenNav{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:12px 0 5px}
+#markets .screenNav{display:grid;grid-template-columns:repeat(25,1fr);gap:5px;margin:12px 0 5px}
 #markets .screenNav button{min-width:0;min-height:34px;position:relative;border-radius:5px;background:#0c2234;border:1px solid #98dcff2b;color:#bed6e2;font:600 14px Mono,monospace}
 #markets .screenNav button[data-paired=true]{background:#183548;border-color:#528199}
 #markets .screenNav button[aria-pressed=true],#markets .screenNav button:hover{background:#a4f7ff;color:#072238}
@@ -110,7 +110,7 @@
 .wallBar b::before{content:'';display:inline-block;height:14px;width:4px;background:#67f5ff;margin-right:10px;box-shadow:0 0 12px #26edff88}
 #wallCount,.wallNote{font:13px Mono,monospace;color:#c4e2ef}
 #wallCount{margin-left:9px}
-.wallBank::after{content:'Focus column';font-size:13px;color:#cce6f5;margin-left:5px}
+.wallBank::after{content:'10 per group';font-size:13px;color:#cce6f5;margin-left:5px}
 @media(max-width:940px){.wallBank::after{display:none}}
 .wallBank button{min-width:39px;padding:0 11px}
 .wallNote{max-width:41vw;text-align:right;font-family:Space,sans-serif}
@@ -201,6 +201,16 @@
 }
 @media(max-width:345px){#roomTools #connectAll{font-size:11px;width:85px}#roomTools #times button{width:26px}}
 @media(max-height:500px){#readControls nav{margin-bottom:6px;padding:3px}#readControls button,#readSelect{min-height:33px}}
+#markets .presets{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}
+#markets .presets button{font-size:13px;color:#d1edf7;background:#0b2132;border:1px solid #408098;border-radius:5px;padding:7px 11px}
+#markets .presets button[aria-pressed=true]{background:#184b52;color:#86fbe1;border-color:#4bdcca}
+#markets .presets button:hover{border-color:white}
+#markets .presets small{color:#b7d1e1;font:13px Space,sans-serif;margin-left:5px}
+@media(max-width:810px){
+ #markets .screenNav button{min-height:29px}
+ #markets .presets small{font-size:12px;margin:0}
+ #markets .presets button{padding:7px 8px}
+}
 </style>
 <section id="wallControls" aria-label="Market wall">
  <div class="wallBar">
@@ -208,13 +218,13 @@
   <div><button id="wallConnect" title="Connect all selected key-free TradingView and Kraken feeds">Connect all</button><button id="wallDisconnect" hidden>Disconnect all</button><button id="wallEdit">Edit screens</button><button id="leaveWall" title="Return to the room (Esc)">Back to room</button></div>
  </div>
  <div class="wallBar">
-  <nav class="wallBank" aria-label="Focus on a column"><button data-bank="0">All 20</button></nav>
+  <nav class="wallBank" aria-label="Focus on ten screens"><button data-bank="0">All 50</button></nav>
   <span class="wallNote">Select a screen to edit · TradingView quotes may be delayed</span>
  </div>
 </section>
 <div id="marketActions">
-<button id="marketButton" title="20 market screens (K) · Open wall (J)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets<span class="wallBadge"> · 20</span></span></button>
+<button id="marketButton" title="50 market screens (K) · Open wall (J)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets<span class="wallBadge"> · 50</span></span></button>
 <button id="zoomScreen" title="Zoom to a room screen (Z)" aria-label="Zoom to a room screen"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg><span>Zoom</span></button>
 <button id="connectAll" title="Start all key-free Kraken and TradingView feeds. US stocks and ETFs are delayed.">Connect all</button>
 </div>
@@ -235,6 +245,12 @@
  <button id="zoomSelected" title="Zoom to this screen in the room">Zoom in</button>
  <button id="saveLayout">Save layout</button><span id="layoutStatus" role="status"></span>
 </div>
+<div class="presets" role="group" aria-label="Screen layouts">
+ <button id="livePreset" title="50 Kraken markets, including equity and ETF tokens">Live 50</button>
+ <button id="mixedPreset" title="Stocks, crypto, forex, commodities, indices and ETFs">Mixed markets</button>
+ <button id="undoPreset" hidden>Undo</button>
+ <small>Switching layouts stops feeds. Save layout keeps your choices.</small>
+</div>
 <nav class="screenNav" aria-label="Screen number"></nav>
 <div class="switchScreens" role="group" aria-label="Screen to edit">
 <button aria-controls="leftScreen">Left screen</button><button aria-controls="rightScreen">Right screen</button>
@@ -248,7 +264,7 @@
 <button id="forgetLayout" title="Remove the saved copy and keep current settings until you leave" hidden>Forget saved</button>
 <button id="endFeeds" hidden>Disconnect all</button>
 </div>
-<p class="privacy">Save layout remembers your 20 screen choices in this browser. Connect all starts the key-free Kraken and TradingView feeds. US stock and ETF widgets are delayed. Keys stay in memory until you disconnect or leave Horizon. For personal viewing.</p>
+<p class="privacy">Live 50 uses Kraken USD pairs, including stock and ETF tokens. Tokens have their own prices. Save layout remembers your 50 screen choices in this browser. Connect all starts the key-free Kraken and TradingView feeds. US stock and ETF widgets are delayed. Keys stay in memory until you disconnect or leave Horizon. For personal viewing.</p>
 </dialog>
 <template id="tickerControls">
 <div class="fields">

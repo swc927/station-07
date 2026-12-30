@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {launch} from './browser.mjs'
-import {layout} from '../neon/market-list.js'
+import {layout,liveLayout} from '../neon/market-list.js'
 
 const player=process.argv[2]||'dist/Horizon-Mission/index.html'
 const base=/^https?:/.test(player)?new URL(player):pathToFileURL(player)
@@ -35,6 +35,7 @@ try{
  await click('#leftScreen .addTicker')
  await find('#leftScreen .symbol').selectOption('custom')
  await find('#leftScreen .custom').fill('nyse:ibm')
+ await click('#rightScreen [data-kind=stocks]')
  await find('#rightScreen .symbol').selectOption('NVDA')
  await find('#rightScreen .provider').selectOption('massive')
  await find('#rightScreen .key').fill('fixture-only')
@@ -43,7 +44,7 @@ try{
  await find('#screen20 .symbol').selectOption('USDSGD')
  assert.equal(await stored(),null)
  await click('#saveLayout')
- const expected=layout.map(([kind,symbol])=>[{kind,symbol,provider:'public'}])
+ const expected=liveLayout.map(([kind,symbol])=>[{kind,symbol,provider:'public'}])
  expected[0]=[{kind:'crypto',symbol:'custom',provider:'public',typed:'ALGO'},
   {kind:'stocks',symbol:'custom',provider:'public',typed:'NYSE:IBM'}]
  expected[1]=[{kind:'stocks',symbol:'NVDA',provider:'massive'}]
@@ -53,26 +54,45 @@ try{
  await find('#leftScreen .custom').fill('bad ticker!')
  assert(await find('#saveLayout').isDisabled())
  assert.deepEqual(await stored(),expected)
- console.log('PASS explicit save of 20 screen choices, split tickers and providers, no secrets or feed state')
+ console.log('PASS explicit save of 50 screen choices, split tickers and providers, no secrets or feed state')
 
  await load()
- assert.equal(await find('#markets [data-slot][data-state=off]').count(),21)
+ assert.equal(await find('#markets [data-slot][data-state=off]').count(),51)
  assert.equal(await find('#leftScreen .custom').inputValue(),'ALGO')
  await click('#leftScreen [data-slot="1"]')
  assert.equal(await find('#leftScreen .custom').inputValue(),'NYSE:IBM')
  assert.equal(await find('#rightScreen .provider').inputValue(),'massive')
  assert.equal(await find('#rightScreen .key').inputValue(),'')
  assert.equal(await find('#screen20 .symbol').inputValue(),'USDSGD')
+ await click('#mixedPreset')
+ assert.equal(await find('#rightScreen .symbol').inputValue(),'AAPL')
+ await click('#undoPreset')
+ assert.equal(await find('#leftScreen .custom').inputValue(),'ALGO')
+ await click('#leftScreen [data-slot="1"]')
  await click('#forgetLayout')
  assert.equal(await stored(),null)
  assert.equal(await find('#leftScreen .custom').inputValue(),'NYSE:IBM')
  console.log('PASS offline restoration and removal of the saved copy without changing current choices')
 
+ const legacy=layout.slice(0,20).map(([kind,symbol])=>[{kind,symbol,provider:'public'}])
+ legacy[0].push({kind:'stocks',provider:'public',symbol:'AMZN'})
+ legacy[19][0].symbol='SPY'
+ await room.evaluate(([key,value])=>localStorage.setItem(key,JSON.stringify(value)),[storageKey,legacy])
+ await load()
+ assert.equal(await find('#markets [data-slot][data-state=off]').count(),51)
+ assert.equal(await find('#screen20 .symbol').inputValue(),'SPY')
+ assert.equal(await find('#screen50 .symbol').inputValue(),layout[49][1])
+ assert.deepEqual(await stored(),legacy)
+ await click('#saveLayout')
+ assert.deepEqual((await stored()).slice(0,20),legacy)
+ assert.equal((await stored()).length,50)
+ console.log('PASS legacy 20-screen layout retained, extended to 50 and saved only on request')
+
  expected[19][0].kind='unknown'
  await room.evaluate(([key,value])=>localStorage.setItem(key,JSON.stringify(value)),[storageKey,expected])
  await load()
  assert.equal(await find('#leftScreen .symbol').inputValue(),'BTC')
- assert.equal(await find('#screen20 .symbol').inputValue(),'QQQ')
+ assert.equal(await find('#screen20 .symbol').inputValue(),liveLayout[19][1])
  await room.evaluate(()=>Storage.prototype.setItem=()=>{throw new Error('Storage unavailable')})
  await click('#saveLayout')
  assert.match(await find('#layoutStatus').textContent(),/Could not save/)

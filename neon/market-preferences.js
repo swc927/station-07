@@ -1,4 +1,4 @@
-import {number} from './market-list.js'
+import {number,layout} from './market-list.js'
 
 const storageKey='station-07.horizon.markets.v1'
 
@@ -38,9 +38,22 @@ export function installPreferences(screens,choices,fresh,$){
   const saved=localStorage.getItem(storageKey)
   hasCopy=saved!==null
   if(hasCopy){
-   const layout=encode(JSON.parse(saved))
-   if(!layout?.rows)throw new Error('Invalid layout')
-   layout.rows.forEach((slots,i)=>screens[i]=slots.map(row=>Object.assign(fresh(row.kind,row.symbol),row)))
+   const stored=JSON.parse(saved)
+   // Upgrade 7.5 in memory. Keep every old slot and fill unused instruments first.
+   if(Array.isArray(stored)&&stored.length===20){
+    const used=new Set(stored.flat().map(q=>q?.symbol==='custom'?q.typed:q?.symbol))
+    const pool=[...layout.slice(20),...Object.entries(choices).flatMap(([kind,symbols])=>Object.keys(symbols).map(symbol=>[kind,symbol]))]
+    for(const [kind,symbol] of pool){
+     if(stored.length===screens.length)break
+     if(!used.has(symbol)){
+      stored.push([fresh(kind,symbol)])
+      used.add(symbol)
+     }
+    }
+   }
+   const restored=encode(stored)
+   if(!restored?.rows)throw new Error('Invalid layout')
+   restored.rows.forEach((slots,i)=>screens[i]=slots.map(row=>Object.assign(fresh(row.kind,row.symbol),row)))
    notice='Saved on this device'
   }
  }catch{

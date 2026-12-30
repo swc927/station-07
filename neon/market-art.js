@@ -8,7 +8,7 @@ export const asOf=ms=>new Date(ms).toISOString().replace('T',' · ').slice(0,21)
 
 export function paint(map,index,items){
  const {name,symbol,status,quote,samples,stocks,provider,period,tint:accent,market}=items[0]
- const screen=number(index),unit=stocks||market==='Crypto'?'USD  /  '+period:'TRADINGVIEW  /  PUBLIC'
+ const screen=number(index),unit=stocks||provider==='Kraken'?'USD  /  '+period:'TRADINGVIEW  /  PUBLIC'
  const c=map.image.getContext('2d'),white='#effaff'
  const text=(s,x,y,size,color,align='left',font='Space',max=1120)=>{
   c.font=size+'px '+font+', sans-serif';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y,max)
@@ -68,7 +68,7 @@ export function paint(map,index,items){
  for(let x=0;x<1120;x+=40)bar(x,80,1,318,'#87aac124')
  for(let y=80;y<=398;y+=40)bar(0,y,1120,1,'#87aac124')
  bar(0,0,1120,5,accent);bar(25,23,8,38,accent)
- text(screen+'   /   '+market.toUpperCase(),56,58,44,white)
+ text(screen+'   /   '+market.toUpperCase(),56,58,44,white,'left','Space',563)
  const signal=indicator(status,accent)
  if(status==='PUBLIC'||status==='DELAYED'){
   text('TRADINGVIEW · '+status,1080,56,36,signal,'right','Mono',480)
@@ -86,7 +86,7 @@ export function paint(map,index,items){
   text(period,607,362,44,'#c7dfef','right','Mono')
   const chart=plot(samples,accent,643,112,431,202)
   if(!chart)text(!quote.open?'MARKET CLOSED':'FIRST QUOTE',858,234,43,'#b3dceb','center','Mono')
-  text(chart?'RECENT SAMPLES':unit,858,370,34,accent,'center','Mono')
+  text(chart&&provider==='Kraken'?'RECENT TRADES':chart?'RECENT SAMPLES':unit,858,370,34,accent,'center','Mono')
  }else{
   // The standby graphic is an instrument dial. No invented price history.
   const cx=887,cy=239

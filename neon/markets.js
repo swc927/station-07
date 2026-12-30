@@ -1,4 +1,4 @@
-import {catalog,layout,number} from './market-list.js'
+import {catalog,coins,layout,liveLayout,number} from './market-list.js'
 import {installPreferences,validTicker} from './market-preferences.js'
 import {startFeed} from './feeds.js'
 import {publicScreen,publicSymbol} from './public-quotes.js'
@@ -6,7 +6,7 @@ import {startStockStream} from './stock-stream.js'
 import {paint,price,percent,asOf} from './market-art.js'
 
 const choices={
- crypto:{BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',DOGE:'Dogecoin',ADA:'Cardano',LTC:'Litecoin',AVAX:'Avalanche',LINK:'Chainlink',DOT:'Polkadot',XLM:'Stellar',SUI:'Sui',BCH:'Bitcoin Cash',SHIB:'Shiba Inu',PEPE:'Pepe',UNI:'Uniswap',AAVE:'Aave',ATOM:'Cosmos',NEAR:'NEAR Protocol'},
+ crypto:coins,
  stocks:{AAPL:'Apple',NVDA:'Nvidia',MSFT:'Microsoft',TSLA:'Tesla',GOOGL:'Alphabet',AMZN:'Amazon',META:'Meta',AMD:'AMD',PLTR:'Palantir',NFLX:'Netflix',AVGO:'Broadcom',COIN:'Coinbase',INTC:'Intel',JPM:'JPMorgan Chase',V:'Visa',COST:'Costco',WMT:'Walmart',DIS:'Disney',KO:'Coca-Cola',SPY:'S&P 500 ETF',QQQ:'Nasdaq 100 ETF'}
 }
 for(const [kind,market] of Object.entries(catalog)){
@@ -15,7 +15,7 @@ for(const [kind,market] of Object.entries(catalog)){
 const providers={public:'TradingView',twelve:'Twelve Data',massive:'Massive',kraken:'Kraken'}
 const $=id=>document.getElementById(id)
 const symbolOf=q=>q.symbol==='custom'?q.typed.trim().toUpperCase():q.symbol
-const source=q=>q.kind==='crypto'?'kraken':q.provider
+const source=q=>catalog[q.kind].kraken?'kraken':q.provider
 const staleAfter=q=>source(q)==='twelve'?180000:90000
 const fresh=(kind,symbol)=>({kind,symbol,typed:'',provider:'public',status:'off',samples:[]})
 function view(q){
@@ -34,7 +34,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  const panels=[...dialog.querySelectorAll('article')],switches=[...dialog.querySelectorAll('.switchScreens button')]
  const selector=$('readSelect'),quick=[$('connectAll'),$('readConnect')]
  $('roomTools').append($('marketActions'))
- const screens=layout.map(([kind,symbol])=>[fresh(kind,symbol)])
+ const screens=liveLayout.map(([kind,symbol])=>[fresh(kind,symbol)])
  const updatePreferences=installPreferences(screens,choices,fresh,$)
  const editors=[],nav=[]
  let selected=0
@@ -69,6 +69,9 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  const activeKey=q=>screens.flat().find(t=>t.stop&&t.key&&source(t)===source(q))?.key
  function indicators(){
   updatePreferences()
+  const matches=preset=>screens.every(([first,second],i)=>!second&&first.kind===preset[i][0]&&first.symbol===preset[i][1]&&first.provider==='public')
+  $('mixedPreset').setAttribute('aria-pressed',matches(layout))
+  $('livePreset').setAttribute('aria-pressed',matches(liveLayout))
   const rows=screens.flat(),active=rows.filter(q=>q.stop).length,queued=rows.filter(q=>q.queued).length
   clear.hidden=$('wallDisconnect').hidden=!active&&!queued&&!rows.some(q=>q.quote)
   button.dataset.active=active>0
@@ -163,8 +166,9 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
     massive:'Live US trades require a real-time Massive plan. Change since the first trade you receive.'
    }
    const market=catalog[q.kind]
-   const detail=q.detail||(market.tickers?
+   const detail=q.detail||(market.tickers&&!market.kraken?
     (market.delayed?'Delayed ETF prices. ':market.label+' · Timing varies by venue. ')+'TradingView, no key needed.':hints[feed])
+   const note=['xstocks','xfunds'].includes(q.kind)?'Token price. Shares and ETFs trade separately. ':''
    const description=q.quote?' '+info.symbol+'  '+price(q.quote.price)+'  '+percent(q.quote.change)+'  ·  '+asOf(q.quote.time):''
    output.dataset.state=q.status
    output.textContent=(info.status==='STALE'?'Stale quote. ':detail)+description
@@ -276,8 +280,15 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
     }
     if(sample)indicators()
    }
+   function onHistory(trades){
+    // Initial prints fill the chart without changing the quote or its age.
+    const first=q.samples[0]?.time??Infinity
+    q.samples=trades.filter(t=>t.time<first).concat(q.samples).slice(-100)
+    if(!q.redraw)redraw()
+   }
+   const kind=stocks?'stocks':['xstocks','xfunds'].includes(q.kind)?'xstocks':'crypto'
    const stop=source(q)==='massive'?startStockStream(symbol,value,onQuote,onStatus):
-    startFeed(q.kind,symbol,sample?'demo':value,onQuote,onStatus)
+    startFeed(kind,symbol,sample?'demo':value,onQuote,onStatus,onHistory)
    if(q.status!=='error')q.stop=stop
    render();indicators()
   }
@@ -307,7 +318,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   preview.onclick=()=>connect(true)
   for(const input of [key,custom])input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
   panel.onfocusin=()=>selectPanel(i)
-  editors.push({keyHint,render,key,connect,position:quotes.position})
+  editors.push({keyHint,render,key,connect,position:quotes.position,refresh:()=>edit(slots[0])})
   edit(current)
  }
  selectPanel(0)
@@ -332,17 +343,40 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   dialog.close()
   if(!wall.visible)showWall(true)
  }
+ // Presets are previews until explicitly saved. Keep a one-step undo of
+ // choices, including unsaved split rows. Never retain a key or stream.
+ let previous
+ function apply(rows){
+  screens.flat().forEach(reset)
+  rows.forEach((list,i)=>screens[i].splice(0,screens[i].length,...list))
+  editors.forEach(editor=>editor.refresh())
+  selectPanel(selected)
+  $('undoPreset').hidden=!previous
+ }
+ function preset(items){
+  previous=screens.map(list=>list.map(({kind,symbol,provider,typed})=>({...fresh(kind,symbol),provider,typed})))
+  apply(items.map(([kind,symbol])=>[fresh(kind,symbol)]))
+ }
+ $('livePreset').onclick=()=>preset(liveLayout)
+ $('mixedPreset').onclick=()=>preset(layout)
+ $('undoPreset').onclick=()=>{
+  const rows=previous
+  previous=null
+  apply(rows)
+ }
  function connectFree(){
   // Spread widget starts over time. A change or disconnect cancels its pending row.
-  let delay=0
+  let widgets=0,pairs=0
   screens.forEach((slots,i)=>slots.forEach(q=>{
    if(!eligible(q))return
+   // Kraken subscriptions share one socket. Only embedded widgets need
+   // a long stagger to keep browser startup work spread out.
+   const delay=source(q)==='public'?260*widgets++:Math.floor(pairs++/10)*80
    q.queued=setTimeout(()=>{
     q.queued=null
     if(eligible(q))editors[i].connect(false,q)
     indicators()
    },delay)
-   delay+=260
   }))
   indicators()
  }

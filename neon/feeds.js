@@ -1,26 +1,25 @@
-// Prices in USD, changes in signed percentage points, timestamps in epoch milliseconds.
-export function startFeed(kind, symbol, suppliedKey, onQuote, onStatus) {
-  const stocks = kind === 'stocks'
-  const ticker = String(symbol || '').trim().toUpperCase()
-  const pair = ticker + '/USD'
-  let key = stocks ? String(suppliedKey || '').trim() : ''
-  let stopped = false, socket, request, alarm, wake, due = 0, failures = 0
+import {startCryptoStream} from './crypto-stream.js'
 
-  function disconnect() {
-    clearTimeout(alarm)
-    if (socket) {
-      socket.onmessage = socket.onopen = socket.onclose = socket.onerror = null
-      socket.close()
-      socket = null
-    }
+// Prices in USD, changes in signed percentage points, timestamps in epoch milliseconds.
+export function startFeed(kind, symbol, suppliedKey, onQuote, onStatus, onHistory) {
+  const name = String(symbol || '').trim()
+  const ticker = kind === 'xstocks' ? name : name.toUpperCase()
+  if (kind === 'crypto' || kind === 'xstocks') {
+    const valid = kind === 'xstocks' ? /^[A-Z]{1,6}x$/ : /^[A-Z0-9]{1,12}$/
+    if (valid.test(ticker)) return startCryptoStream(ticker, onQuote, onStatus, onHistory)
+    onStatus('error', 'Invalid ticker.')
+    return () => {}
   }
+  let key = String(suppliedKey || '').trim()
+  let stopped = false, request, alarm, wake, due = 0, failures = 0
+
   function stop() {
     stopped = true
     key = ''
     clearTimeout(wake)
     document.removeEventListener('visibilitychange', resume)
     request?.abort()
-    disconnect()
+    clearTimeout(alarm)
   }
   function fail(detail) {
     if (stopped) return
@@ -29,13 +28,13 @@ export function startFeed(kind, symbol, suppliedKey, onQuote, onStatus) {
   }
   function resume() {
     clearTimeout(wake)
-    if (stopped || document.hidden || request || socket) return
-    wake = setTimeout(stocks ? poll : connect, Math.max(0, due - Date.now()))
+    if (stopped || document.hidden || request) return
+    wake = setTimeout(poll, Math.max(0, due - Date.now()))
   }
   function retry(reason) {
     if (stopped) return
-    disconnect()
-    const seconds = Math.min(300, (stocks ? 60 : 5) * 2 ** Math.min(failures++, 6))
+    clearTimeout(alarm)
+    const seconds = Math.min(300, 60 * 2 ** Math.min(failures++, 6))
     due = Date.now() + seconds * 1000
     onStatus('retrying', reason + ' Retrying in ' + seconds + 's.')
     resume()
@@ -83,42 +82,12 @@ export function startFeed(kind, symbol, suppliedKey, onQuote, onStatus) {
     resume()
   }
 
-  function connect() {
-    if (stopped || document.hidden) return
-    try { socket = new WebSocket('wss://ws.kraken.com/v2') }
-    catch { return fail('This browser blocked the Kraken connection.') }
-    let received = false
-    function watch() {
-      clearTimeout(alarm)
-      alarm = setTimeout(() => retry('Kraken timed out.'), 20000)
-    }
-    watch()
-    socket.onopen = () => socket.send(JSON.stringify({
-      method: 'subscribe', params: {channel: 'ticker', symbol: [pair], snapshot: true}
-    }))
-    socket.onclose = socket.onerror = () => retry('Kraken disconnected.')
-    socket.onmessage = event => {
-      let message
-      try { message = JSON.parse(event.data) } catch { return retry('Unreadable Kraken response.') }
-      if (message?.success === false) return fail('Kraken could not subscribe to ' + pair + '.')
-      if (message?.channel !== 'ticker') {
-        if (received) watch() // A heartbeat is not a new trade.
-        return
-      }
-      const tick = message.data?.find?.(q => q.symbol === pair)
-      if (!tick) return
-      received = true
-      watch()
-      publish(tick.last, tick.change_pct, Date.parse(tick.timestamp), true)
-    }
-  }
-
-  if (!stocks && kind !== 'crypto') fail('Unsupported market.')
-  else if (!(stocks ? /^[A-Z]{1,6}(?:[.-][A-Z])?$/ : /^[A-Z0-9]{1,12}$/).test(ticker)) fail('Invalid ticker.')
-  else if (stocks && !key) fail('Enter your Twelve Data key.')
+  if (kind !== 'stocks') fail('Unsupported market.')
+  else if (!/^[A-Z]{1,6}(?:[.-][A-Z])?$/.test(ticker)) fail('Invalid ticker.')
+  else if (!key) fail('Enter your Twelve Data key.')
   else {
     document.addEventListener('visibilitychange', resume)
-    onStatus('connecting', stocks ? 'Connecting to Twelve Data…' : 'Connecting to Kraken…')
+    onStatus('connecting', 'Connecting to Twelve Data…')
     resume()
   }
   return stop

@@ -29,7 +29,7 @@ try{
  const trade=(symbol,last,ms=Date.now())=>pairs.get(symbol).send(JSON.stringify({
   channel:'ticker',data:[{symbol,last,change_pct:-0.5,timestamp:new Date(ms).toISOString()}]
  }))
- let streams=0
+ let streams=0,kraken=0
  await page.routeWebSocket(/.*/,socket=>{
   if(socket.url()==='wss://socket.massive.com/stocks'){
    streams++
@@ -49,19 +49,27 @@ try{
    return
   }
   assert.equal(socket.url(),'wss://ws.kraken.com/v2')
+  kraken++
+  socket.onClose(()=>{
+   kraken--
+   for(const [pair,ws] of pairs)if(ws===socket)pairs.delete(pair)
+  })
   socket.onMessage(message=>{
    const {method,params}=JSON.parse(message)
-   assert.equal(method,'subscribe')
-   const [pair]=params.symbol
-   pairs.set(pair,socket)
-   socket.onClose(()=>pairs.delete(pair))
-   trade(pair,pair==='BTC/USD'?63500:2830,Date.now()-10000)
+   if(params.channel!=='ticker')return
+   for(const pair of params.symbol){
+    if(method==='unsubscribe'){pairs.delete(pair);continue}
+    assert.equal(method,'subscribe')
+    pairs.set(pair,socket)
+    trade(pair,pair==='BTC/USD'?63500:2830,Date.now()-10000)
+   }
   })
  })
  await page.goto(base.href,{waitUntil:'commit'})
  const room=await (await page.waitForSelector('#room')).contentFrame()
  await room.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
  await room.click('#marketButton')
+ await room.click('#mixedPreset')
  const left=room.locator('#leftScreen'),right=room.locator('#rightScreen')
  const click=(screen,selector)=>screen.locator(selector).click()
  const pick=async(screen,kind,symbol)=>{
@@ -135,6 +143,7 @@ try{
   await connect(screen,symbol)
  }
  assert.deepEqual([...pairs.keys()],['ETH/USD','BTC/USD'])
+ assert.equal(kraken,1)
  await click(left,'[data-slot="0"]')
  await click(right,'[data-slot="0"]')
  await quote(left,'NVDA')
@@ -162,13 +171,13 @@ try{
 
  await room.click('#endFeeds')
  await room.waitForSelector('#endFeeds[hidden]',{state:'attached'})
- assert.equal(await room.locator('#markets output[data-state=off]').count(),20)
- assert.equal(pairs.size,0)
+ assert.equal(await room.locator('#markets output[data-state=off]').count(),50)
+ assert.equal(pairs.size+kraken,0)
  await click(left,'.connect')
  assert(await left.locator('input.key').evaluate(el=>el===document.activeElement&&!el.value))
  assert.deepEqual(stocks,['NVDA','TSLA','AAPL'])
  assert(!await room.evaluate(value=>[localStorage,sessionStorage].some(store=>JSON.stringify(store).includes(value)),fixture))
- console.log('PASS disconnect releases both sockets and requires a fresh stock key')
+ console.log('PASS disconnect releases shared socket and requires a fresh stock key')
 
  await left.locator('select.provider').selectOption('massive')
  await left.locator('.key').fill(fixture)

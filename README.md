@@ -1,8 +1,8 @@
 # Horizon Mission · Interactive observatory
 
-[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.5.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
+[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.6.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
 
-![Horizon flight deck with the Falcon Heavy launch, orbital hologram and 20 market screens](assets/flight-deck.jpg)
+![Horizon flight deck with the Falcon Heavy launch, orbital hologram and 50 market screens](assets/flight-deck.jpg)
 
 Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views in the observatory, or select a local MP4 or WebM. The six long videos play at their original speed. All earlier views and all four rooms remain available.
 
@@ -24,20 +24,22 @@ Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views 
 
 The online edition loads the selected recording as you play. For a slow or metered connection, use the offline collection for repeated sessions. A desktop browser with hardware acceleration gives the best results.
 
-## 20 screens in the room
+## 50 screens in the room
 
-Horizon opens with ten market screens on each side of the hologram. The two desk instruments still show radar and audio. **Home** returns to the entrance with all 20 in view. The default layout starts each screen with a different instrument. The symbols appear offline and prices load only when you connect.
+Horizon has 25 market screens on each side of the hologram. The two desks keep their radar and audio displays. Press **Home** to see all 50 screens from the entrance.
 
-Choose **Connect all** at the top of the room to start all 20 default feeds with one click. You can keep walking while they connect.
+Choose **Connect all** at the top of the room. A new visitor starts with **Live 50**, a set of 50 different USD pairs on one public Kraken connection. No key is needed. The 34 cryptocurrencies, three currencies, two gold tokens, nine stock tokens and two ETF tokens update as trades arrive. [Stock and ETF tokens](https://support.kraken.com/articles/getting-started-with-xstocks) trade at their own prices. For example, AAPLx is the Apple token. Select **Stocks → AAPL** for the share price.
+
+Returning visitors keep their saved assignments. A 20-screen layout fills the first 20 positions and Horizon adds 30 more instruments. To try another set, open **Markets** and select **Live 50** or **Mixed markets**. The mixed set keeps the earlier 20 defaults, including stocks, forex, commodity quotes, index CFDs and funds, plus 30 additional crypto pairs. Changing sets stops the feeds. **Undo** brings back your previous choices. Only **Save layout** replaces the saved copy.
 
 Choose **Zoom** (magnifying glass or **Z**) to read a screen up close. Use the screen list or **← / →** to move between monitors. **Edit** opens the current screen’s controls. **Back** or **Esc** returns you to the same spot. To zoom straight to a particular display, click it in the room and choose **Zoom in**. **Markets → Hide room screens** clears the view without stopping the feeds.
 
-1. Select any physical screen or press **K** and pick a number from **01–20**. The editor shows the pair side by side on desktop. On a phone, tap the number of the screen you want.
+1. Select any physical screen or press **K** and pick a number from **01–50**. The editor shows the pair side by side on desktop. On a phone, tap the number of the screen you want.
 2. Choose **Crypto**, **Stocks** or **More markets**. The latter includes forex, commodities, index CFDs, ETFs and US Treasury bond ETFs. Try USD/SGD, gold or the Singapore 30 CFD. A CFD tracks a market through a contract. Bond ETF prices are fund prices, distinct from bond yields.
-3. Pick a symbol. For a custom US stock, choose **Other US ticker** and enter a ticker such as `NYSE:IBM`. For **Other USD pair**, enter a Kraken base symbol such as `ALGO`. **+ Add ticker** splits the screen into two independent rows. You can watch up to 40 tickers.
-4. Choose **Save layout** to remember all 20 assignments together in this browser. It saves the symbols, split rows and provider choices. Save again after changing them. **Forget saved** removes the saved copy and leaves the current screens alone until you leave Horizon.
+3. Pick a symbol. For a custom US stock, choose **Other US ticker** and enter a ticker such as `NYSE:IBM`. For **Other USD pair**, enter a Kraken base symbol such as `ALGO`. **+ Add ticker** splits the screen into two independent rows. You can watch up to 100 tickers.
+4. Choose **Save layout** to remember all 50 assignments together in this browser. It saves the symbols, split rows and provider choices. Save again after changing them. **Forget saved** removes the saved copy and leaves the current screens alone until you leave Horizon.
 5. Choose **Connect** for one row, or **Connect all** in the room, close-up, editor or wall to start the configured key-free rows over several seconds. This skips personal keys and samples. The enabled count tracks requested connections. Check each display for the actual quote. Changing a selection stops that row. **Disconnect all** also cancels pending starts.
-6. For the separate wall with the same selections, press **J** or choose **Markets → Wall view**. **Esc** or **Back to room** restores your walking position. Choose **1–5** to centre a column or **All 20** for the overview. Portrait starts with the first column. The keyboard equivalents are **1–5** and **0**. Each screen opens a larger view when selected.
+6. For the separate wall with the same selections, press **J** or choose **Markets → Wall view**. **Esc** or **Back to room** restores your walking position. Choose **1–5** to centre a group of ten or **All 50** for the overview. Portrait starts with the first group. The keyboard equivalents are **1–5** and **0**. Each screen opens a larger view when selected.
 
 | Source | Access and price timing | Percentage change |
 | --- | --- | --- |
@@ -48,7 +50,7 @@ Choose **Zoom** (magnifying glass or **Z**) to read a screen up close. Use the s
 
 TradingView shows a chart for a single instrument and compact quotes on a split screen. **Public** identifies the key-free source. Check the widget for timing. The price can stay unchanged outside market hours. If a widget is blank, check your internet connection, content blocker and ticker. For live US trade updates, choose Massive and enter a key with the required subscription.
 
-Kraken, Twelve Data and Massive show UTC timestamps. **Closed** shows a last quote. **Stale** marks trades over 90 seconds old and open-session minute quotes over three minutes old. The charts for these providers use up to 100 samples from your connection. **Sample** is separate from a live feed.
+Kraken, Twelve Data and Massive show UTC timestamps. **Closed** shows a last quote. **Stale** marks trades over 90 seconds old and open-session minute quotes over three minutes old. Kraken charts start with up to 50 [recent trades](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/trade) when available. New ticks extend the line. The charts keep up to 100 samples and show the sequence of trades or readings, with no fixed time interval. **Sample** is separate from a live feed.
 
 Closing the panel or going back to the room keeps feeds running. Reopening Horizon restores the last saved layout with all feeds off. Use **Connect all** when ready. Layouts stay in local browser storage. They do not sync between devices, browser profiles or the website and offline copy. Private browsing, clearing site data or moving the offline file can remove access to them. An empty key field can reuse an active key for the same provider. Keys stay in memory only. **Disconnect all** or leaving Horizon clears keys and quotes. Use data for [personal viewing](https://support.twelvedata.com/en/articles/18932660-how-you-can-use-the-data). No account is needed for the room itself.
 
@@ -98,7 +100,7 @@ npm run film
 
 For a static website, run `npm run build:web` and serve `dist/site/` over HTTP with byte ranges enabled for MP4 files. To check the live website, run `node tools/test-site.mjs`. You can pass a local server URL as its first argument.
 
-The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Run `node tools/test-online.mjs` separately for real Kraken BTC and ETH trades and a Twelve Data demo Apple quote. It accepts a site URL as an optional argument. The offline suite uses simulated provider responses, including Massive trade messages. Run `node tools/test-room-screens.mjs` to check one-click connection, all 20 in-room close-ups, movement, resizing and visibility with simulated quotes. Run `node tools/test-market-preferences.mjs` to verify saving, offline reload, removal and unavailable storage. Run `node tools/test-wall.mjs` against the offline folder or pass a served URL. It checks opt-in connections, 3D selection, mixed markets and disconnects. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
+The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Run `node tools/test-live-50.mjs` to verify all 50 live pairs and chart histories on one connection. It accepts an optional site URL. Run `node tools/test-online.mjs` separately for real Kraken BTC and ETH trades and a Twelve Data demo Apple quote. It accepts a site URL as an optional argument. The offline suite uses simulated provider responses, including Massive trade messages. Run `node tools/test-room-screens.mjs` to check one-click connection, all 50 in-room close-ups, movement, resizing and visibility with simulated quotes. Run `node tools/test-market-preferences.mjs` to verify saving, offline reload, removal and unavailable storage. Run `node tools/test-wall.mjs` against the offline folder or pass a served URL. It checks opt-in connections, 3D selection, mixed markets and disconnects. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
 
 ## Artwork, music and credits
 

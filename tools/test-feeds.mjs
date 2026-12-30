@@ -41,7 +41,7 @@ for(const code of [401,403,429,404,400]){
  }
 }
 response(200,null);stop=run();await tick(300000);assert.equal(calls,1);assert.equal(status.at(-1).s,'error');stop()
-for(const args of [['stocks','AAPL',''],['stocks','A&P'],['bogus','BTC']]){
+for(const args of [['stocks','AAPL',''],['stocks','A&P'],['bogus','BTC'],['crypto','ETH/USD'],['xstocks','AAPLX']]){
  stop=run(...args);await tick(60);assert.equal(calls,0);assert.equal(status.at(-1).s,'error');stop()
 }
 console.log('PASS provider errors, key required, invalid input, empty quote and no repeated requests')
@@ -50,10 +50,93 @@ let current
 answer=({signal})=>new Promise((resolve,reject)=>{current=signal;signal.addEventListener('abort',()=>reject(signal.reason))})
 stop=run();await tick(15000);assert(current.aborted);assert.equal(status.at(-1).s,'retrying');await tick(60000);assert(!current.aborted);stop();await turn();assert(current.aborted);assert.equal(timers.size,0)
 console.log('PASS network retry, timeout and abort')
-let ws
-globalThis.WebSocket=class{constructor(){ws=this}send(v){this.req=JSON.parse(v)}close(){this.closed=true}}
+let ws,opened=0
+globalThis.WebSocket=class{
+ constructor(){ws=this;this.sent=[];opened++}
+ send(v){this.sent.push(this.req=JSON.parse(v))}
+ reply(data){this.onmessage({data:JSON.stringify(data)})}
+ close(){this.closed=true}
+}
 stop=run('crypto','DOGE');await tick(0);ws.onopen();assert.deepEqual(ws.req.params.symbol,['DOGE/USD'])
 ws.onmessage({data:JSON.stringify({channel:'ticker',data:[{symbol:'DOGE/USD',last:1.12,change_pct:-3.99,timestamp:'2026-02-01T00:10:00.000Z'}]})})
 assert.equal(quotes.length,1);await tick(19000);ws.onmessage({data:'{"channel":"heartbeat"}'});await tick(19999);assert(!ws.closed);await tick(1);assert(ws.closed);assert.equal(status.at(-1).s,'retrying')
 await tick(5000);assert(!ws.closed);ws.onmessage({data:'{"success":false}'});assert.equal(status.at(-1).s,'error');assert(ws.closed);stop();assert.equal(timers.size,0)
 console.log('PASS Kraken subscription, timestamps, heartbeats, timeout, reconnect and rejection')
+// Connect 50 pairs in the same turn, with two independent rows per pair.
+const names=Array.from({length:50},(_,i)=>i?'ASSET'+i:'AAPLx')
+function watch(name){
+ const row={quotes:[],history:[],states:[]}
+ row.stop=startFeed(name.endsWith('x')?'xstocks':'crypto',name,'',q=>row.quotes.push(q),
+  state=>row.states.push(state),data=>row.history.push(data))
+ return row
+}
+const before=opened
+const rows=names.map(watch),copies=names.map(watch)
+await tick(0);ws.onopen()
+assert.equal(opened,before+1)
+assert.deepEqual(ws.sent.map(r=>r.params.symbol[0]),names.map(s=>s+'/USD'))
+const timestamp='2026-02-02T00:10:00.000Z'
+const data=names.map((s,i)=>({symbol:s+'/USD',last:i+1,change_pct:i,timestamp}))
+ws.reply({channel:'ticker',data})
+assert.deepEqual(rows.map(r=>r.quotes[0].price),data.map(t=>t.last))
+assert.deepEqual(copies.map(r=>r.quotes),rows.map(r=>r.quotes))
+await tick(100)
+assert.equal(ws.req.params.channel,'trade')
+assert.equal(ws.req.params.snapshot,true)
+assert.deepEqual(ws.req.params.symbol,data.map(t=>t.symbol))
+const past=Array.from({length:55},(_,i)=>({timestamp:new Date(Date.parse(timestamp)-i*1000).toISOString(),
+ symbol:'AAPLx/USD',price:100-i}))
+ws.reply({channel:'trade',type:'update',data:past})
+ws.reply({channel:'trade',type:'snapshot',data:[{...past[0],symbol:'UNKNOWN/USD'}]})
+assert(!rows[0].history.length)
+ws.reply({channel:'trade',type:'snapshot',data:[...past,{...past[0],price:-1}]})
+assert.equal(rows[0].history[0].length,50)
+assert.equal(rows[0].history[0][0].price,51)
+assert.equal(rows[0].history[0].at(-1).time,Date.parse(timestamp))
+assert.deepEqual(rows[0].history,copies[0].history)
+assert.equal(rows[0].quotes.length,1)
+assert.equal(ws.req.method,'unsubscribe')
+assert.equal(ws.req.params.channel,'trade')
+assert.deepEqual(ws.req.params.symbol,['AAPLx/USD'])
+const late=watch('AAPLx')
+assert.deepEqual(late.history,rows[0].history)
+assert.deepEqual(late.quotes,rows[0].quotes)
+late.stop()
+console.log('PASS 50 pairs and 100 rows on one socket, independent routing, batched history, sorted snapshots and late joins')
+
+const bad=watch('UNKNOWN')
+ws.reply({method:'subscribe',success:false,req_id:ws.req.req_id})
+assert.equal(bad.states.at(-1),'error')
+assert(!ws.closed)
+rows[1].stop();copies[1].stop()
+assert.equal(ws.req.method,'unsubscribe')
+ws.reply({channel:'ticker',data:data.slice(0,2)})
+assert.equal(rows[1].quotes.length,1)
+assert.equal(rows[0].quotes.length,2)
+await tick(10000) // Missing optional history cannot stop prices.
+assert(!rows[2].history.length)
+assert(!rows[2].states.includes('error'))
+visibility(true);ws.onerror();await tick(9000)
+assert(ws.closed)
+visibility(false);await tick(0);ws.onopen()
+assert.equal(ws.sent.length,49)
+assert(!ws.sent.some(r=>r.params.symbol[0]==='ASSET1/USD'))
+for(const r of [...copies,...rows,bad])r.stop()
+assert(ws.closed)
+assert.equal(timers.size,0)
+console.log('PASS isolated rejection, history timeout, selective unsubscribe, visible reconnect and release of all timers')
+
+const solo=watch('EUR')
+await tick(0);ws.onopen()
+ws.reply({channel:'ticker',data:[{...data[0],symbol:'EUR/USD'}]})
+await tick(100)
+assert.equal(ws.req.params.channel,'trade')
+ws.reply({success:false,method:'subscribe',req_id:ws.req.req_id})
+ws.reply({success:false,method:'subscribe'})
+ws.reply({channel:'ticker',data:[{...data[0],symbol:'EUR/USD',last:2}]})
+assert.equal(solo.quotes.at(-1).price,2)
+assert(!solo.states.includes('error'))
+solo.stop()
+assert(ws.closed)
+assert.equal(timers.size,0)
+console.log('PASS optional trade snapshot failures leave live ticker updates intact')
