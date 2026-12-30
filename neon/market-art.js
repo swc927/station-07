@@ -33,7 +33,7 @@ export function paint(map,index,items){
   bar(0,0,1120,476,'#071525')
   bar(0,0,1120,6,'#98c7de')
   text(screen+'   /   MARKETS',32,57,37,white)
-  text('USD',1084,57,35,'#b3dceb','right','Mono')
+  text(items.some(row=>row.status==='DELAYED')?'TRADINGVIEW · DELAYED':'USD',1084,57,35,'#b3dceb','right','Mono')
   items.forEach(({symbol,period,provider,status,stocks,samples,quote},n)=>{
    const y=76+200*n,tint=stocks?'#6feaff':'#ffbf65'
    bar(0,y,1120,198,stocks?'#0b2338':'#201c28')

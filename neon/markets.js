@@ -1,4 +1,5 @@
 import {startFeed} from './feeds.js'
+import {publicScreen,publicSymbol} from './public-quotes.js'
 import {startStockStream} from './stock-stream.js'
 import {paint,price,percent,asOf} from './market-art.js'
 
@@ -6,24 +7,24 @@ const choices={
  crypto:{BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',DOGE:'Dogecoin',ADA:'Cardano',LTC:'Litecoin',AVAX:'Avalanche',LINK:'Chainlink',DOT:'Polkadot',XLM:'Stellar',SUI:'Sui',BCH:'Bitcoin Cash',SHIB:'Shiba Inu',PEPE:'Pepe',UNI:'Uniswap',AAVE:'Aave',ATOM:'Cosmos',NEAR:'NEAR Protocol'},
  stocks:{AAPL:'Apple',NVDA:'Nvidia',MSFT:'Microsoft',TSLA:'Tesla',GOOGL:'Alphabet',AMZN:'Amazon',META:'Meta',AMD:'AMD',PLTR:'Palantir',NFLX:'Netflix',AVGO:'Broadcom',COIN:'Coinbase',INTC:'Intel',JPM:'JPMorgan Chase',V:'Visa',COST:'Costco',WMT:'Walmart',DIS:'Disney',KO:'Coca-Cola',SPY:'S&P 500 ETF',QQQ:'Nasdaq 100 ETF'}
 }
-const providers={twelve:'Twelve Data',massive:'Massive',kraken:'Kraken'}
+const providers={public:'TradingView',twelve:'Twelve Data',massive:'Massive',kraken:'Kraken'}
 const $=id=>document.getElementById(id)
 const symbolOf=q=>q.symbol==='custom'?q.typed.trim().toUpperCase():q.symbol
 const source=q=>q.kind==='crypto'?'kraken':q.provider
 const staleAfter=q=>source(q)==='twelve'?180000:90000
-const fresh=(kind,symbol)=>({kind,symbol,typed:'',provider:'twelve',status:'off',samples:[]})
+const fresh=(kind,symbol)=>({kind,symbol,typed:'',provider:'public',status:'off',samples:[]})
 function view(q){
  const {kind,quote,samples,trial,status}=q,stocks=kind==='stocks',symbol=symbolOf(q)
  const feed=source(q),stream=feed==='massive'
  const mode=status==='quote'?
   trial?'SAMPLE':!quote.open?'CLOSED':Date.now()-quote.time>=staleAfter(q)?'STALE':stream||!stocks?'LIVE':'OPEN':
-  {off:'OFFLINE',connecting:'LINKING',waiting:'WAITING',error:'ERROR',retrying:'RETRYING'}[status]
+  {public:'DELAYED',off:'OFFLINE',connecting:'LINKING',waiting:'WAITING',error:'ERROR',retrying:'RETRYING'}[status]
  const period=stream?'SESSION':stocks?'DAY':'24H'
  const name=choices[kind][symbol]||(stocks?'US stock':'Crypto')
  return {name,symbol:symbol||'TICKER',period,provider:providers[feed],status:mode,quote,samples,stocks}
 }
 
-export function installMarkets({maps,root},straighten){
+export function installMarkets({maps,root,screens:faces},straighten){
  const dialog=$('markets'),button=$('marketButton'),clear=$('endFeeds')
  const panels=[...dialog.querySelectorAll('article')],switches=[...dialog.querySelectorAll('.switchScreens button')]
  $('roomTools').append(button)
@@ -41,7 +42,7 @@ export function installMarkets({maps,root},straighten){
   q.stop?.()
   clearTimeout(q.expiry)
   clearTimeout(q.redraw)
-  Object.assign(q,{redraw:null,quote:null,samples:[],stop:null,trial:false,key:'',detail:'',status:'off'})
+  Object.assign(q,{publicTicker:null,redraw:null,quote:null,samples:[],stop:null,trial:false,key:'',detail:'',status:'off'})
  }
  function selectPanel(index){
   panels.forEach((panel,i)=>{
@@ -53,7 +54,8 @@ export function installMarkets({maps,root},straighten){
   const slots=screens[i],map=maps[i]
   const display=map.image
   display.setAttribute('aria-hidden','true')
-  panel.append(display,$('tickerControls').content.cloneNode(true))
+  panel.append($('tickerControls').content.cloneNode(true))
+  const quotes=publicScreen(panel,display,faces[i])
   const find=s=>panel.querySelector(s)
   const select=find('.symbol'),custom=find('.custom'),key=find('.key'),provider=find('.provider')
   const output=find('output'),toggle=find('.connect'),preview=find('.preview')
@@ -76,11 +78,16 @@ export function installMarkets({maps,root},straighten){
     tab.title=label+' · '+rows[n].status
    }
    paint(map,i,rows)
+   quotes.sync(slots)
    toggle.textContent=running?'Disconnect':q.trial?'Clear sample':'Connect '+(symbolOf(q)||'ticker')
    toggle.dataset.running=running
-   stockFields.hidden=links.hidden=!stocks||running||q.trial
+   stockFields.hidden=!stocks
+   key.hidden=!stocks||running||q.trial||feed==='public'
+   stockFields.dataset.solo=key.hidden
+   links.hidden=key.hidden
    preview.hidden=feed!=='twelve'
    const hints={
+    public:'Delayed US stock quotes and daily change. No account or API key required.',
     kraken:'Live Kraken trades in USD. Change over 24 hours. No key needed.',
     twelve:'US quotes every minute when open, every 5 minutes when closed. Selected venues. Daily change.',
     massive:'Live US trades require a real-time Massive plan. Change since the first trade you receive.'
@@ -109,7 +116,8 @@ export function installMarkets({maps,root},straighten){
    select.value=q.symbol
    custom.value=q.typed
    custom.hidden=q.symbol!=='custom'
-   custom.placeholder=q.kind==='stocks'?'US ticker, e.g. IBM':'Kraken symbol, e.g. ALGO'
+   custom.maxLength=source(q)==='public'?16:12
+   custom.placeholder=source(q)==='public'?'US ticker, e.g. IBM or NYSE:IBM':q.kind==='stocks'?'US ticker, e.g. IBM':'Kraken symbol, e.g. ALGO'
    provider.value=q.provider
    find('.links a').textContent=q.provider==='massive'?'Massive plans ↗':'Get a Twelve Data key ↗'
    find('.links a').href=q.provider==='massive'?'https://massive.com/stocks':'https://twelvedata.com/register'
@@ -123,10 +131,24 @@ export function installMarkets({maps,root},straighten){
   }
   function connect(sample=false){
    const q=current,stocks=q.kind==='stocks',symbol=sample?'AAPL':symbolOf(q)
-   const valid=stocks?/^[A-Z]{1,6}(?:[.-][A-Z])?$/:/^[A-Z0-9]{1,12}$/
+   const free=source(q)==='public'
+   const valid=free?/^(?:(?:NASDAQ|NYSE|AMEX):)?[A-Z]{1,6}(?:[.-][A-Z])?$/:stocks?/^[A-Z]{1,6}(?:[.-][A-Z])?$/:/^[A-Z0-9]{1,12}$/
    if(!valid.test(symbol)){
     q.detail=stocks?'Enter a US ticker such as IBM.':'Enter a Kraken symbol such as ALGO, without /USD.'
     custom.focus();render();return
+   }
+   if(free){
+    reset(q)
+    key.value=''
+    if(!navigator.onLine){
+     q.status='error';q.detail='Connect to the internet to load TradingView.'
+    }else{
+     q.publicTicker=publicSymbol(symbol,Object.hasOwn(choices.stocks,symbol))
+     q.status='public'
+     q.detail='Delayed quote for '+q.publicTicker+'. If unavailable, check the ticker or choose another source.'
+     q.stop=()=>{q.publicTicker=null}
+    }
+    render();indicators();return
    }
    const value=stocks&&!sample?key.value.trim()||activeKey(q):''
    if(source(q)==='twelve'&&value==='demo'){
@@ -205,7 +227,7 @@ export function installMarkets({maps,root},straighten){
   for(const input of [key,custom])input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
   panel.onfocusin=()=>selectPanel(i)
   switches[i].onclick=()=>selectPanel(i)
-  editors.push({keyHint,render,key})
+  editors.push({keyHint,render,key,position:quotes.position})
   edit(current)
  }
  function open(index=0){
@@ -229,5 +251,8 @@ export function installMarkets({maps,root},straighten){
  }
  dialog.addEventListener('close',clearKeys)
  addEventListener('pagehide',disconnectAll)
- return open
+ function position(camera,outside){
+  for(const editor of editors)editor.position(camera,root.visible&&!outside,dialog.open)
+ }
+ return {open,position}
 }

@@ -2,10 +2,11 @@
 
 ## Current state
 
-[Horizon Mission](https://swc927.github.io/station-07/) is published from the [public repository](https://github.com/swc927/station-07). The source is on `main`. The [v7.1.0 release](https://github.com/swc927/station-07/releases/tag/v7.1.0) carries the ready-to-run offline ZIP. Keep the earlier recovery points available.
+[Horizon Mission](https://swc927.github.io/station-07/) is published from the [public repository](https://github.com/swc927/station-07). The source is on `main`. The [v7.2.0 release](https://github.com/swc927/station-07/releases/tag/v7.2.0) carries the ready-to-run offline ZIP. Keep the earlier recovery points available.
 
 | Version | Branch | Recovery point |
 | --- | --- | --- |
+| Public stock widgets | feature/public-quotes | v7.2.0 |
 | Configurable market screens | feature/screen-pickers | v7.1.0 |
 | Horizon Mission public release | main | v7.0.0 |
 | Horizon Mission offline collection | feature/mission-markets | 8e15d43 |
@@ -23,7 +24,7 @@ Run `npm ci` and `npm run build:web` in a clean checkout. Serve `dist/site/` fro
 
 GitHub Pages serves the root of `gh-pages`. Publish only the reviewed contents of `dist/site/`, including `.nojekyll` and the credits. Verify the deployed revision against the branch and run `node tools/test-site.mjs` for an unauthenticated browser check. For offline releases, run `npm test`, zip the complete `dist/Horizon-Mission` directory and verify the download. The generated source ZIP on GitHub requires a build.
 
-The site has no backend or user accounts. Stock keys are entered by individual users and must never be bundled. The separate Marina Bay project is unchanged.
+The site has no backend or user accounts. The default stock and crypto providers require no key. Keys for optional paid feeds belong to individual users and must never be bundled. The separate Marina Bay project is unchanged.
 
 ## Design
 
@@ -34,11 +35,14 @@ The default **To orbit** is a 617-second NASA broadcast of GOES-U. C opens chapt
 ## Market displays
 
 - Only Horizon loads `neon/markets.html`. The two targets built by `neon/displays.js` and picked by `neon/stage.js` are identified by position. `neon/markets.js` manages two independent lists of one or two tickers each. `neon/market-art.js` draws one full chart or two compact rows on the same texture used for each dialog preview. Editing one row leaves its neighbours running. The phone interface switches between left and right screens.
+- `neon/public-quotes.js` embeds TradingView in a separate cross-origin frame only after Connect. The public [US widget feed](https://www.tradingview.com/widget-docs/markets/north-america/) is delayed. A single stock uses a mini chart and a split screen uses the compact single ticker. Keep the TradingView branding, links and delay labels. Prices are displayed by the provider. The app does not extract, store or proxy them.
+- `neon/project-screen.js` maps the widget layer to each overhead face after rendering. The same layer moves between the room and the Markets dialog. Browsers without `moveBefore` may reload the frame when it moves. Look out and Hide screens hide the projected widgets. Disconnect, symbol changes and room exit remove the relevant frames. No external resources should load just from opening Markets.
+- `tools/test-projection.mjs` compares the projected layer to Three.js points. The browser tests intercept widget requests, check custom US symbols, switching providers, visibility and disconnect. In a separate live check, confirm prices and branding visually for two full charts and a split view with crypto. Check the view while moving, on a phone-sized screen and with the dialog closed. A frame loading does not prove it received data. Blank or unavailable widgets may indicate content blockers, market coverage or a provider embed change.
 - `neon/feeds.js` subscribes to Kraken USD trades or requests Twelve Data US [quotes](https://twelvedata.com/docs/market-data/quote) using a header key. Polling pauses on hidden tabs and resumes on a 60-second open or 300-second closed cadence. A single demo Apple request is always marked as a sample. Historical and provider coverage limits are in the README.
 - `neon/stock-stream.js` uses the [Massive real-time endpoint](https://massive.com/docs/websocket/quickstart) for [US trades](https://massive.com/docs/websocket/stocks/trades). One socket per active key handles all matching subscriptions. Authentication uses a socket message. Repeated symbols share a subscription with separate first-trade baselines, history and disconnect controls. Only recent trades qualify. Display updates are limited to four per second per stock. A quiet or closed session may stay in Waiting. There is no delayed-feed fallback.
 - Connections are opt-in. The app keeps keys in memory, reuses only an active key for the same provider and never includes it in URLs or logs. Closing the panel clears unsubmitted keys. Leaving the room or disconnecting all clears active keys, samples, timers and transports. Do not include credentials, connected captures or market data in Git. Keep access personal to each visitor.
 - `npm test` covers the offline rooms, 3D targets and mobile controls. `tools/test-stream.mjs` covers socket state, throttling and rejection. `tools/test-pickers.mjs` intercepts all provider requests in Chrome to test four simultaneous rows, separate updates, removal, provider isolation and custom symbols. Run `node tools/test-online.mjs` deliberately to check changing Kraken trades, concurrent BTC and ETH streams and a Twelve Data demo Apple quote. Both browser market checks accept a URL for a served build.
-- Verified the public Kraken feeds and a closed-market Apple sample. Chrome reached the Massive socket without credentials. Tests for paid real-time stock trades and open-session stock responses used fixtures. Full end-to-end checks with an entitled data key remain outstanding. Never put a key into an automated test or shared report.
+- Verified public TradingView charts for Apple and Nvidia and compact quotes for Apple, Nvidia and Tesla alongside the live Kraken Bitcoin feed. Also checked Kraken ETH and the closed-market Twelve Data Apple sample. Chrome reached the Massive socket without credentials. Tests for paid real-time stock trades and open-session stock responses used fixtures. Full end-to-end checks with an entitled data key remain outstanding. Never put a key into an automated test or shared report.
 
 ## Window playback
 

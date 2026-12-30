@@ -1,6 +1,6 @@
 # Horizon Mission · Interactive observatory
 
-[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.1.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
+[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.2.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
 
 ![Horizon flight deck with the Falcon Heavy launch, orbital hologram and market screens](assets/flight-deck.jpg)
 
@@ -29,16 +29,19 @@ The online edition loads the selected recording as you play. For a slow or meter
 Press **K**, open **Markets**, or select a screen above the desks. Each screen can show one or two prices. Use the **Left screen** and **Right screen** tabs on a phone.
 
 1. Choose **Crypto** or **US stocks** on either screen. Pick a symbol or choose **Other USD pair** or **Other US ticker** and type the symbol.
-2. Choose a source for stocks and enter your own data key. Press **Connect** for that ticker. Each feed starts offline.
-3. Choose **+ Add ticker** to split a screen. Both rows can use the same market or different markets. For example, put BTC and ETH on the left, then NVDA and SOL on the right. Select a ticker button to edit its row. Changing the symbol stops only that row. Press **Connect** again for its replacement.
+2. For a stock, leave **TradingView · Public, no key** selected and press **Connect**. A custom ticker can include the exchange, such as `NYSE:IBM`. For crypto, press **Connect** to use Kraken. No sign-in is required for either. Connections are optional and require internet access.
+3. Choose **+ Add ticker** to split a screen. Both rows can use the same market or different markets. For example, put BTC and ETH on the left, then NVDA and SOL on the right. Select a ticker button to edit its row. Changing the symbol or provider stops only that row. Press **Connect** again for its replacement.
 
 | Source | Access and price timing | Percentage change |
 | --- | --- | --- |
+| [TradingView](https://www.tradingview.com/widget/) | Default for stocks. The [US stock widgets](https://www.tradingview.com/widget-docs/markets/north-america/) show delayed quotes without a key. | Shown by TradingView |
 | [Kraken](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/ticker) | Live trades for supported USD pairs, no key needed | Last 24 hours |
 | [Massive](https://massive.com/docs/websocket/stocks/trades) | Live US trades with your own [real-time stock data plan](https://massive.com/pricing). **Waiting** means no new trade has arrived. | Since the first trade received on that row |
 | [Twelve Data](https://twelvedata.com/register) | US quotes every minute while open and every five minutes while closed. [Venue coverage](https://support.twelvedata.com/en/articles/9935903-us-stock-market-data), delays and quotas depend on the plan. The Apple sample makes one demo request. | Since the previous close |
 
-Read the UTC time on each row. **Closed** shows a last quote. **Stale** marks trades over 90 seconds old and open-session minute quotes over three minutes old. The chart uses up to 100 samples from your connection. **Sample** is separate from a live feed.
+TradingView shows a chart for a single stock and compact quotes on a split screen. **Delayed** applies to the TradingView quotes. The price can stay unchanged outside market hours. If a widget is blank, check your internet connection, content blocker and ticker. For live US trade updates, choose Massive and enter a key with the required subscription.
+
+Kraken, Twelve Data and Massive show UTC timestamps. **Closed** shows a last quote. **Stale** marks trades over 90 seconds old and open-session minute quotes over three minutes old. The charts for these providers use up to 100 samples from your connection. **Sample** is separate from a live feed.
 
 Closing the panel or hiding the screens keeps feeds running. An empty key field can reuse an active key for the same provider. Keys stay in memory only. **Disconnect all** or leaving Horizon clears keys and quotes. Use data for [personal viewing](https://support.twelvedata.com/en/articles/18932660-how-you-can-use-the-data). No account is needed for the room itself.
 

@@ -9,6 +9,12 @@
 #markets article[data-market=crypto]{--tint:#ffc071}
 #markets article[data-selected=true]{border-color:#80edff9c}
 #markets article canvas{width:100%;display:block;border-radius:8px 8px 0 0}
+#markets .marketFace{position:relative;overflow:hidden;border-radius:8px 8px 0 0}
+.quoteLayer{position:absolute;left:0;top:0;width:396px;height:168.3px;transform-origin:0 0;pointer-events:none}
+.quoteLayer iframe{border:none;display:block;position:absolute;left:0;width:100%;background:#071525}
+#markets .quoteLayer iframe{pointer-events:auto}
+#markets .stockFields[data-solo=true]{grid-template-columns:1fr}
+#markets .tvCredit{font-size:13px;text-align:center}
 #markets .fields{padding:12px 15px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #markets input,#markets select{background:#10263b;color:white;border:1px solid #77b2d651;border-radius:6px;padding:9px;font:14px Space,system-ui;min-width:0;width:100%;height:40px;cursor:pointer}
 #markets input{cursor:text;user-select:text}
@@ -21,6 +27,7 @@
 #markets .slots [data-slot]{min-width:0}
 #markets .slots [data-slot] span{overflow:hidden;text-overflow:ellipsis}
 #markets .slots [data-slot]:before{content:"";border-radius:50%;background:#7990a0;height:7px;width:7px;flex-shrink:0}
+#markets .slots [data-state=public]:before{background:#ffd786}
 #markets .slots [data-mode=LIVE]:before,#markets .slots [data-mode=OPEN]:before{background:#71fdba}
 #markets .slots [data-mode=STALE]:before,#markets .slots [data-state=error]:before,#markets .slots [data-state=retrying]:before{background:#ff826f}
 #markets .slots .addTicker,#markets .slots .removeTicker{margin-left:auto;color:#91e2f5}
@@ -73,7 +80,7 @@
 <button id="showPanels" aria-pressed="true">Hide overhead screens</button>
 <button id="endFeeds" hidden>Disconnect all</button>
 </div>
-<p class="privacy">Connect sends only the selected ticker and any required key to its provider. A connected key can be reused with the same provider. Keys stay in memory. Close this panel to keep watching. Disconnect all or leave Horizon to clear quotes and keys. For personal viewing. Prices may be delayed.</p>
+<p class="privacy">Connect loads the selected provider. TradingView displays its own delayed quotes. A connected key can be reused with the same provider. Keys stay in memory. Close this panel to keep watching. Disconnect all or leave Horizon to clear quotes and keys. For personal viewing. Prices may be delayed.</p>
 </dialog>
 <template id="tickerControls">
 <div class="fields">
@@ -88,10 +95,11 @@
 <input class="custom" aria-label="Custom ticker" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" hidden>
 <div class="stockFields" hidden>
 <select class="provider" aria-label="Stock price source">
-<option value="twelve">Twelve Data · 1 min</option><option value="massive">Massive · Live trades</option>
+<option value="public">TradingView · Public, no key</option><option value="twelve">Twelve Data · 1 min</option><option value="massive">Massive · Live trades</option>
 </select>
 <input class="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
 </div>
+<a class="tvCredit" href="https://www.tradingview.com/" rel="noopener nofollow noreferrer" target="_blank" hidden>Market data by TradingView ↗</a>
 <output role="status"></output>
 <button class="connect"></button>
 <div class="links" hidden>

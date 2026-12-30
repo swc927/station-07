@@ -29,6 +29,7 @@ try{
  assert.equal(net.length,0)
  assert.equal(sockets.length,1)
  assert.equal(sockets[0].url(),'wss://ws.kraken.com/v2')
+ await room.selectOption('#rightScreen .provider','twelve')
  await room.click('#rightScreen .preview')
  await waitForQuote('rightScreen')
  assert.match(await room.textContent('#rightScreen output'),/Sample.*AAPL.*UTC/)

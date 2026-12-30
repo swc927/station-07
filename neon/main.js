@@ -14,7 +14,7 @@ const hero=home(),view=orbit()
 const modal=()=>$('markets').open||$('chapters').open||$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
 const key=k=>Number(keys.has(k))
 const next=()=>new Promise(r=>requestAnimationFrame(r))
-let scene,openMarkets,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
+let scene,marketScreens,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
 all('[data-glyph]').forEach(b=>b.innerHTML=icons[b.dataset.glyph])
 const choices=all('[data-mode]')
 function notify(text,ms=2100){
@@ -179,7 +179,7 @@ function use(id){
 function route(hit){
  if(!hit)return
  const i=hit.id
- if(i>=3){openMarkets(i-3);return}
+ if(i>=3){marketScreens.open(i-3);return}
  if(i>=0&&near(hero)===i&&!hero.air){use(i);return}
  path=pathTo(hero,i<0?{x:hit.x,z:hit.z}:stationTarget(i,hero));arrival=i
  if(!path.length)notify('Choose a spot on the walkway')
@@ -226,7 +226,7 @@ addEventListener('keydown',e=>{
  if(k==='b'){if(env>=8)$('chooseView').click();else switchSet(Number(env<4));return}
  if(k==='c'&&env===missionView){$('openChapters').click();return}
  if(k==='r'&&(env===launchView||env===missionView)){scene.movie.replay();return}
- if(k==='k'){openMarkets();return}
+ if(k==='k'){marketScreens.open();return}
  if(k==='o'){$('chooseView').click();return}
  if(k==='p'&&env>=4){scene.movie.toggle();return}
  if(k==='u'){selectWorld(nextView(env));return}
@@ -351,13 +351,14 @@ function frame(ms){
  if(wasScanning&&q>1)notify(species[mode]+' scan complete')
  wasScanning=q<=1
  scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first,window.daylight(),env,!!lens)
+ marketScreens.position(scene.camera,!!lens)
  transport()
  requestAnimationFrame(frame)
 }
 async function main(){
  await next();await next()
  scene=createStage(world)
- openMarkets=installMarkets(scene.markets,straighten)
+ marketScreens=installMarkets(scene.markets,straighten)
  scene.movie.update(env,window.daylight())
  const loaded=performance.now()
  while(!scene.ready()||(body.dataset.footage==='loading'&&performance.now()-loaded<6000))await next()
