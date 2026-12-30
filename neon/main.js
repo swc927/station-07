@@ -1,5 +1,6 @@
 import {nextView,launchView,missionView,chapters,localView,firstFilm,recordings} from './recordings.js'
 import {installChooser,viewName,clock} from './views.js'
+import {installMarkets} from './markets.js'
 import {createStage} from './stage.js'
 import {createPlayer} from './audio.js'
 import {species} from './instruments.js'
@@ -10,10 +11,10 @@ import {home,step,jump,sites,stationTarget,near,pathTo,dist,clamp,sin,cos,hypot,
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const world=$('world'),keys=new Set(),active=new Map(),axes={x:0,z:0},body=document.body
 const hero=home(),view=orbit()
-const modal=()=>$('chapters').open||$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
+const modal=()=>$('markets').open||$('chapters').open||$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
 const key=k=>Number(keys.has(k))
 const next=()=>new Promise(r=>requestAnimationFrame(r))
-let scene,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
+let scene,openMarkets,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
 all('[data-glyph]').forEach(b=>b.innerHTML=icons[b.dataset.glyph])
 const choices=all('[data-mode]')
 function notify(text,ms=2100){
@@ -178,6 +179,7 @@ function use(id){
 function route(hit){
  if(!hit)return
  const i=hit.id
+ if(i>=3){openMarkets(i-3);return}
  if(i>=0&&near(hero)===i&&!hero.air){use(i);return}
  path=pathTo(hero,i<0?{x:hit.x,z:hit.z}:stationTarget(i,hero));arrival=i
  if(!path.length)notify('Choose a spot on the walkway')
@@ -206,10 +208,11 @@ addEventListener('keydown',e=>{
  if(!scene||e.ctrlKey||e.metaKey||e.altKey)return
  const k=e.key.toLowerCase()
  if(e.target.tagName==='BUTTON'&&e.target.id==='tune'&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))world.focus({preventScroll:true})
+ if($('markets').open)return
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
  if(e.target.tagName==='INPUT'){
-  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','r','c','?','escape'].includes(k))return
+  if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','r','c','k','?','escape'].includes(k))return
   world.focus({preventScroll:true})
  }
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
@@ -223,6 +226,7 @@ addEventListener('keydown',e=>{
  if(k==='b'){if(env>=8)$('chooseView').click();else switchSet(Number(env<4));return}
  if(k==='c'&&env===missionView){$('openChapters').click();return}
  if(k==='r'&&(env===launchView||env===missionView)){scene.movie.replay();return}
+ if(k==='k'){openMarkets();return}
  if(k==='o'){$('chooseView').click();return}
  if(k==='p'&&env>=4){scene.movie.toggle();return}
  if(k==='u'){selectWorld(nextView(env));return}
@@ -288,7 +292,7 @@ world.onpointermove=e=>{
   tip.hidden=!result||result.id<0
   world.style.cursor=tip.hidden?'':'pointer'
   if(!tip.hidden){
-   tip.textContent=sites[result.id].label
+   tip.textContent=sites[result.id]?.label??(result.id===3?'Crypto screen':'US stock screen')
    tip.style.left=clamp(e.clientX+17,12,innerWidth-192)+'px'
    tip.style.top=Math.max(12,e.clientY-32)+'px'
   }
@@ -353,6 +357,7 @@ function frame(ms){
 async function main(){
  await next();await next()
  scene=createStage(world)
+ openMarkets=installMarkets(scene.markets,straighten)
  scene.movie.update(env,window.daylight())
  const loaded=performance.now()
  while(!scene.ready()||(body.dataset.footage==='loading'&&performance.now()-loaded<6000))await next()

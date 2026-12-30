@@ -80,10 +80,10 @@ export function movies(parentGroup,manual){
     float s=.5+sign(u)*(.5-abs(.5-min(launch?.579:.96,abs(u))));
     vec2 xy=vec2(s,clamp(v,.003,.997));
     vec3 pixels=texture2D(night,xy).rgb;
-    // Continue nearby sky under the top-left HUD. Look out retains the source clock.
-    if(mission&&inBay&&s<.18&&v>.84)pixels=texture2D(night,vec2(.18,xy.y)).rgb;
     if(launch&&v>1.)pixels=mix(pixels,texture2D(night,vec2(.16,.97)).rgb,smoothstep(1.,1.045,v));
     if(day>.0001&&!space)pixels=mix(pixels,texture2D(morning,xy).rgb,day);
+    // Continue nearby sky under the top-left HUD. Look out retains the source clock.
+    if(mission&&inBay&&s<.18&&v>.84)pixels=texture2D(night,vec2(.18,xy.y)).rgb;
     // VideoTexture supplies encoded RGB. Lights and reflections use linear space.
     vec3 c=sRGBTransferEOTF(vec4(pixels,1.)).rgb;
     float lights=subject<.5?1.34:1.55;

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "film": "node tools/export.mjs",
-    "test": "npm run build && node tools/test.mjs"
+    "test": "npm run build && node tools/test-feeds.mjs && node tools/test.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "6.0.0",

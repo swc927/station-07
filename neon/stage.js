@@ -4,6 +4,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {chamber} from './chamber.js'
+import {overhead} from './displays.js'
 import {instruments} from './instruments.js'
 import {createExplorer} from './explorer.js'
 import {createHologram} from './holo.js'
@@ -19,6 +20,7 @@ export function createStage(canvas,manual=false){
  scene.add(hero.group,hologram.group)
  hero.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}})
  hologram.group.position.y=.588;hologram.group.scale.setScalar(3.11)
+ const markets=manual?null:overhead(scene)
  const contact=shade(scene,0,0,.89,.767,.49)
  const target=group(scene);ring(target,beam,0,.023,0,.343,.012);ring(target,gold,0,.031,0,.292,.009)
  const pin=mesh(target,new T.OctahedronGeometry(.052),star,0,.19,0);pin.scale.y=1.74
@@ -44,10 +46,11 @@ export function createStage(canvas,manual=false){
  const ray=new T.Raycaster(),ground=new T.Plane(new V(0,1,0),0),center=new T.Sphere(new V(0,1.99,0),1.16)
  function pick(x,y){
   ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera)
-  const hit=ray.intersectObjects(panels.screens,false)[0]
+  const screens=markets?.root.visible?panels.screens.concat(markets.screens):panels.screens
+  const hit=ray.intersectObjects(screens,false)[0]
   const point=ray.ray.intersectPlane(ground,new V())
   const core=ray.ray.intersectSphere(center,new V())
-  if(hit&&(!core||hit.distance<camera.position.distanceTo(core)))return {id:panels.screens.indexOf(hit.object)+1}
+  if(hit&&(!core||hit.distance<camera.position.distanceTo(core)))return {id:screens.indexOf(hit.object)+1}
   if(core)return {id:0}
   if(point&&point.length()<=8.08){
    const id=sites.findIndex(o=>Math.hypot(point.x-o.x,point.z-o.z)<o.r-.09)
@@ -73,7 +76,7 @@ export function createStage(canvas,manual=false){
   if(mark){target.position.set(mark.x,0,mark.z);pin.position.y=.19+.044*Math.sin(t*6);pin.rotation.y=t*2.69}
   composer.render()
  }
- return {camera,render,movie:hall.movie,pick,resize,ready:hall.ready,images:panels.images}
+ return {camera,render,markets,movie:hall.movie,pick,resize,ready:hall.ready,images:panels.images}
 }
 export function pose(cam,x,y,z,a,b,c,fov){
  cam.position.set(x,y,z);cam.lookAt(a,b,c);cam.fov=fov;cam.updateProjectionMatrix()

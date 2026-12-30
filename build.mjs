@@ -32,7 +32,8 @@ for(const [i,[dir,name,desc,jpg,template]] of list.entries()){
   const token=intern(str.slice(1,-1)),id=token.match(/^__BYTES_(\d+)__$/)
   return id?'parent.roomAsset('+id[1]+')':str
  })
- const html=(await readFile(dir+'/'+template,'utf8')).replace('POSTER',()=>choices[i][3]).replace('/*FONTS*/',()=>faces)
+ const markets=dir==='neon'?await readFile('neon/markets.html','utf8'):''
+ const html=(await readFile(dir+'/'+template,'utf8')).replace('<!--MARKETS-->',()=>markets).replace('POSTER',()=>choices[i][3]).replace('/*FONTS*/',()=>faces)
  .replace('<body>','<body data-room="'+dir+'">').replace('<dl>','<dl><dt>Morning / night</dt><dd>T</dd>')
  .replace('<!--LICENSES-->',()=>'<!--'+licenses+'-->').replace('<!--BUNDLE-->',()=>scripts)
  rooms[dir]=html.replace(/data:[\w./+-]+;base64,[A-Za-z0-9+/]+=*/g,intern)

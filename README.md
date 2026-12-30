@@ -18,6 +18,15 @@ Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views 
 5. **Morning** and **Night**, or **T**, change the lighting. Press **Home** to return to the entrance. The long recording continues as you change lighting or move around. The current built-in view and long video positions are remembered until the page reloads.
 6. Open **Look out → YouTube & credits** for original releases. The external links need internet access. Detailed attribution is in [CREDITS.md](CREDITS.md).
 
+## Market screens
+
+Press **K**, choose **Markets**, or select either overhead screen in Horizon. Both start offline. Connecting one leaves the other unchanged.
+
+- **Crypto** — choose a USD pair and press **Connect crypto**. The [Kraken ticker](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/ticker) streams trade updates and the 24-hour change. No login is needed.
+- **US stocks** — choose a preset or **Other US ticker**, enter a personal [Twelve Data key](https://twelvedata.com/register) directly in Horizon, then press **Connect stocks**. The [standard feed](https://support.twelvedata.com/en/articles/9935903-us-stock-market-data) covers selected US venues. Quotes refresh once a minute in the open session and every five minutes while closed, subject to provider limits. The percentage is the daily change. **Try one Apple quote without a key** requests one public demo snapshot.
+- Read the provider timestamp in UTC. The stock stamp is the latest quote minute. **Closed** shows the last quote. **Stale** means the latest open-market quote is over three minutes old or the last crypto trade is over 90 seconds old. Charts show up to 100 samples received during this session. Sample data is labelled separately.
+- Close the panel to keep watching. **Hide overhead screens** clears the view while feeds continue. To switch symbols, disconnect first. **Disconnect all** or changing rooms clears quotes and the stock key. Only your selected providers receive requests. The app stores no key on disk. Keep your key private and use the data for personal viewing.
+
 ## Window choices
 
 | Normal speed | Duration | What moves |
@@ -62,7 +71,7 @@ npm test
 npm run film
 ```
 
-The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Interactive previews are recorded separately.
+The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Run `node tools/test-online.mjs` separately to check both public providers with a BTC stream and an Apple test request. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
 
 ## Artwork, music and credits
 

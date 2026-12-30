@@ -260,6 +260,15 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 @media(max-width:1010px) and (min-width:936px){.mission #timeline{width:46px}#mediaBar #openChapters{font-size:12px;padding:0 3px}}
 @media(max-width:700px){#chapters{padding:14px}#flightGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#flightGrid b{margin:7px;font-size:13px}#chapters h2{font-size:20px}#chapters p{font-size:12px}}
 @media(max-width:410px){.mission #timeline{width:54px}#mediaBar #openChapters{font-size:12px;padding:0 3px}.mission #timecode{font-size:10px}}
+@media(max-height:520px) and (min-width:711px) and (pointer:fine){
+ #mediaBar{bottom:18px;top:auto;left:50%;transform:translateX(-50%)}
+ #hud #vistas{left:var(--pad);transform:none}
+ .observing #location{bottom:14px;top:auto}
+}
+@media(max-height:520px) and (min-width:640px) and (pointer:coarse){
+ #mediaBar{bottom:63px;top:auto;left:50%;transform:translateX(-50%)}
+}
+@media(max-width:385px){#roomTools #times button{padding:0 5px}}
 </style></head>
 <body>
 <canvas id="world" tabindex="-1" style="outline:none" aria-label="Horizon. Move the operator with WASD or select a destination."></canvas>
@@ -311,6 +320,7 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <button class="glass" id="act" hidden><kbd>E</kbd><span></span></button>
 <div class="glass" id="toast" hidden role="status"></div><div id="tooltip" hidden></div>
 </div>
+<!--MARKETS-->
 <dialog id="viewList" aria-labelledby="viewTitle">
 <div class="row"><h2 id="viewTitle">Choose view</h2>
 <button class="disc" data-glyph="close" aria-label="Close"></button>
@@ -335,6 +345,7 @@ body:is([data-footage="paused"],[data-footage="blocked"],[data-footage="error"])
 <div class="row"><h2>Explore Horizon</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
 <p>Walk up to the central projector to change its projection. Approach either instrument to inspect it. Select the floor or an exhibit to walk there automatically.</p>
 <dl>
+<dt>Crypto and stock screens</dt><dd>K</dd>
 <dt>Choose the view outside</dt><dd>O</dd>
 <dt>Flight chapters in To orbit</dt><dd>C</dd>
 <dt>Replay Falcon Heavy launch</dt><dd>R</dd>

@@ -59,6 +59,7 @@
  choices.forEach(b=>b.onclick=()=>setLight(Number(b.dataset.time)))
  addEventListener('keydown',e=>{
   if(dialog.open){e.stopImmediatePropagation();return}
+  if(document.getElementById('markets')?.open)return
   if(e.key.toLowerCase()==='t'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
    setLight(1-target);e.stopImmediatePropagation()
   }
