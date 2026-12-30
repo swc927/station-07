@@ -8,7 +8,8 @@ const tracks=[['hk-night','hk-day'],['ny-night','ny-day'],['iss'],['orion']]
 // Vertical framing and light compensation are calibrated from the window camera.
 const films=[...recordings,{name:'local',subject:0,day:1,bias:.02,gain:1}]
 function makeClip(name,manual,failed,blob,offset=0){
- if(!blob){
+ const stream=!manual&&!blob&&parent.movieSource?.(name)
+ if(!blob&&!stream){
   const b64=parent.recording(name)
   const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0))
   if(manual)return manual(name,bytes)
@@ -18,7 +19,7 @@ function makeClip(name,manual,failed,blob,offset=0){
  video.dataset.clip=name
  video.muted=true;video.defaultMuted=true;video.playsInline=true
  video.preload='auto';video.loop=true
- const url=URL.createObjectURL(blob)
+ const url=stream||URL.createObjectURL(blob)
  video.src=url
  const texture=new T.VideoTexture(video)
  texture.generateMipmaps=false
@@ -37,7 +38,7 @@ function makeClip(name,manual,failed,blob,offset=0){
  function release(){
   alive=false
   video.pause();texture.dispose()
-  video.removeAttribute('src');video.load();URL.revokeObjectURL(url)
+  video.removeAttribute('src');video.load();if(!stream)URL.revokeObjectURL(url)
  }
  return {texture,video,playback,release}
 }
@@ -129,7 +130,8 @@ export function movies(parentGroup,manual){
    const {name}=films[env-firstFilm]
    request=new AbortController()
    const {signal}=request
-   const source=name==='local'?Promise.resolve(file):parent.loadFilm(name,signal)
+   const source=name==='local'?Promise.resolve(file):
+    parent.movieSource?Promise.resolve(null):parent.loadFilm(name,signal)
    source.then(blob=>{
     if(!signal.aborted)clips=[makeClip(name,null,fail,blob,offsets[name])]
    }).catch(()=>{if(!signal.aborted)fail(name)})

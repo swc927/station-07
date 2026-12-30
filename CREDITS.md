@@ -107,4 +107,6 @@ Preview stills informed the framing and lighting. These five additional links re
 
 ## Sound and software
 
+The original background files `dawn.png`, `skyline.png` and `towers.png` were generated with ChatGPT. The flight deck preview is a capture of the interactive scene with the credited GOES-U broadcast.
+
 **Night Relay** and **Sunward** are original Sound instrumentals created for the collection. The app embeds the Three.js MIT licence and the SIL Open Font License notices for Orbitron, IBM Plex Mono, Space Grotesk, Cinzel, Manrope and Cormorant Garamond.

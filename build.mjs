@@ -3,13 +3,23 @@ import {recordings} from './tools/media.mjs'
 import {build} from 'esbuild'
 import {createReadStream} from 'node:fs'
 import {copyFile, mkdir, readFile, readdir, unlink, writeFile} from 'node:fs/promises'
+const online=process.argv.includes('--web')
+const output=online?'dist/site':'dist/Horizon-Mission',views=output+'/views'
+const assetType=online?'file':'dataurl'
+await mkdir(views,{recursive:true})
 const fonts={
  neon:[['Orbitron','orbitron',800],['Space','space-grotesk',600],['Mono','ibm-plex-mono',400]],
  sky:[['Cinzel','cinzel',600],['Manrope','manrope',600],['Cormorant','cormorant-garamond',600]]
 }
 fonts.src=fonts.classic=fonts.neon
 const list=[['neon','Horizon Mission','Flight deck','motion.jpg','neon.html'],['classic','Relay 09','Orbital observatory','relay.jpg','neon.html'],['src','Station 07','Signal studio','poster.jpg','page.html'],['sky','Aerie','Sky garden','aerie.jpg','aerie.html']]
-const choices=await Promise.all(list.map(async ([key,name,desc,jpg])=>[key,name,desc,'data:image/jpeg;base64,'+(await readFile('assets/'+jpg)).toString('base64')]))
+const choices=await Promise.all(list.map(async ([key,name,desc,jpg])=>{
+ if(online){
+  await copyFile('assets/'+jpg,views+'/'+jpg)
+  return [key,name,desc,'views/'+jpg]
+ }
+ return [key,name,desc,'data:image/jpeg;base64,'+(await readFile('assets/'+jpg)).toString('base64')]
+}))
 const tools=(await readFile('switcher.html','utf8')).replace('ROOM_OPTIONS',()=>JSON.stringify(choices))
 const rooms={},pool=[],tokens=new Map()
 function intern(asset){
@@ -18,8 +28,12 @@ function intern(asset){
  return '__BYTES_'+tokens.get(asset)+'__'
 }
 for(const [i,[dir,name,desc,jpg,template]] of list.entries()){
- const result=await build({entryPoints:[dir+'/main.js'],platform:'browser',target:'es2021',format:'iife',bundle:true,write:false,minify:true,legalComments:'inline',loader:{'.jpg':'dataurl','.png':'dataurl','.mp3':'dataurl'}})
- const code=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
+ const result=await build({entryPoints:[dir+'/main.js'],platform:'browser',target:'es2021',format:'iife',bundle:true,write:false,minify:true,legalComments:'inline',outdir:output,assetNames:'media/[name]',loader:{'.jpg':assetType,'.png':assetType,'.mp3':assetType}})
+ if(online){
+  await mkdir(output+'/media',{recursive:true})
+  for(const file of result.outputFiles)if(!file.path.endsWith('.js'))await writeFile(file.path,file.contents)
+ }
+ const code=result.outputFiles.find(file=>file.path.endsWith('.js')).text.replace(/<\/script/gi,'<\\/script')
  let faces='',licenses=await readFile('node_modules/three/LICENSE','utf8')
  for(const [family,font,weight] of fonts[dir]){
   const folder='node_modules/@fontsource/'+font
@@ -38,15 +52,24 @@ for(const [i,[dir,name,desc,jpg,template]] of list.entries()){
  .replace('<!--LICENSES-->',()=>'<!--'+licenses+'-->').replace('<!--BUNDLE-->',()=>scripts)
  rooms[dir]=html.replace(/data:[\w./+-]+;base64,[A-Za-z0-9+/]+=*/g,intern)
 }
-const output='dist/Horizon-Mission',views=output+'/views'
 const films=longFilms.map(clip=>clip.name)
 const filmParts={}
-await mkdir(views,{recursive:true})
+if(online){
+ // Let the browser make byte-range requests directly to the selected MP4.
+ for(const dir of ['motion','realtime']){
+  for(const file of await readdir('assets/'+dir)){
+   if(!file.endsWith('.mp4'))continue
+   await copyFile('assets/'+dir+'/'+file,views+'/'+file)
+   filmParts[file.slice(0,-4)]='views/'+file
+  }
+ }
+ await writeFile(output+'/.nojekyll','')
+}
 // Each 4.5 MiB of MP4 becomes a 6 MiB local script. Leave the original movies embedded.
 for(const file of await readdir(views)){
  if(films.some(name=>file.startsWith(name+'-'))&&/^[a-z]+-\d+\.js$/.test(file))await unlink(views+'/'+file)
 }
-for(const name of films){
+for(const name of online?[]:films){
  const sizes=filmParts[name]=[]
  for await(const chunk of createReadStream('assets/realtime/'+name+'.mp4',{highWaterMark:4608*1024})){
   const file=views+'/'+name+'-'+sizes.length+'.js'
@@ -60,7 +83,7 @@ for(const file of await readdir('assets/thumbs')){
 }
 await copyFile('CREDITS.md',output+'/CREDITS.md')
 const shell=await readFile('collection.html','utf8')
-const library=await recordings()
+const library=online?'window.movieSource=name=>filmParts[name]':await recordings()
 const html=shell.replace('/*DATA*/',()=>library+';const filmParts='+JSON.stringify(filmParts)+',pool='+JSON.stringify(pool)+',rooms='+JSON.stringify(rooms).replaceAll('<','\\u003c'))
 await writeFile(output+'/index.html',html)
-console.log('Horizon Mission · four rooms · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB entry page · '+Object.values(filmParts).flat().length+' video parts')
+console.log('Horizon Mission · four rooms · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB entry page · '+(online?Object.keys(filmParts).length+' streaming videos':Object.values(filmParts).flat().length+' video parts'))

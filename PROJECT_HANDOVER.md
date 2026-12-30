@@ -2,11 +2,12 @@
 
 ## Current state
 
-The private repository is `swc927/station-07`. Check out `feature/mission-markets` for version 7.0.0. Run `git log -1 --oneline` for the latest revision. Keep all seven earlier recovery points available.
+[Horizon Mission](https://swc927.github.io/station-07/) is published from the [public repository](https://github.com/swc927/station-07). The source is on `main`. The [v7.0.0 release](https://github.com/swc927/station-07/releases/tag/v7.0.0) carries the ready-to-run offline ZIP. Keep the earlier recovery points available.
 
 | Version | Branch | Recovery point |
 | --- | --- | --- |
-| Horizon Mission | feature/mission-markets | Current branch tip |
+| Horizon Mission public release | main | v7.0.0 |
+| Horizon Mission offline collection | feature/mission-markets | 8e15d43 |
 | Horizon Launch | feature/rocket-flight | fac19c7 |
 | Horizon Real Time | feature/real-time | 3f3ddab |
 | Horizon Motion | feature/motion-windows | 702933c |
@@ -15,7 +16,13 @@ The private repository is `swc927/station-07`. Check out `feature/mission-market
 | Aerie | feature/aerie-sky-garden | 9f5b634 |
 | Station 07 | main | 32ead31 |
 
-The deliverables are local, with private source recovery only. No public deployment, operating system changes, backend, credentials or user account are needed. The separate Marina Bay project is unchanged.
+## Website and downloads
+
+Run `npm ci` and `npm run build:web` in a clean checkout. Serve `dist/site/` from a static server that supports MP4 byte ranges, then run `node tools/test-site.mjs http://127.0.0.1:8000/` with its actual URL. The online build copies images and audio and loads only the selected video through a native media URL. The offline build still embeds assets and splits the long videos into local parts.
+
+GitHub Pages serves the root of `gh-pages`. Publish only the reviewed contents of `dist/site/`, including `.nojekyll` and the credits. Verify the deployed revision against the branch and run `node tools/test-site.mjs` for an unauthenticated browser check. For offline releases, run `npm test`, zip the complete `dist/Horizon-Mission` directory and verify the download. The generated source ZIP on GitHub requires a build.
+
+The site has no backend or user accounts. Stock keys are entered by individual users and must never be bundled. The separate Marina Bay project is unchanged.
 
 ## Design
 
@@ -68,4 +75,4 @@ The six long clips were decoded end to end with FFmpeg and compared byte for byt
 
 ## Next actions
 
-The main limitations are initial file size and GPU memory on smaller devices. Before any wider release, profile the level on physical phones, particularly reflection cost and initial shader compilation. Preserve the source branches and private visibility unless publication is requested.
+The main limitations are initial file size and GPU memory on smaller devices. Before any wider release, profile the level on physical phones, particularly reflection cost and initial shader compilation. Preserve the earlier branches. Review all staged paths and check for private data before each public release.

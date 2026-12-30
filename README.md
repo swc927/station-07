@@ -1,5 +1,9 @@
 # Horizon Mission · Interactive observatory
 
+[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.0.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
+
+![Horizon flight deck with the Falcon Heavy launch, orbital hologram and market screens](assets/flight-deck.jpg)
+
 Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views in the observatory, or select a local MP4 or WebM. The six long videos play at their original speed. All earlier views and all four rooms remain available.
 
 | Room | Starting light | What to try |
@@ -11,12 +15,14 @@ Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views 
 
 ## Open the collection
 
-1. Extract the whole folder. Open `Horizon-Mission/index.html` in desktop Chrome with WebGL 2. Keep the `views` folder beside it. No server, sign-in or internet connection is needed for the room.
+1. [Play online](https://swc927.github.io/station-07/) in a WebGL 2 browser. For offline use, download the collection ZIP above and extract the whole folder. Open `Horizon-Mission/index.html` in desktop Chrome with WebGL 2. Keep the `views` folder beside it. No server, sign-in or internet connection is needed for the room.
 2. Select **Choose view** or press **O**. Pick a thumbnail, or use **Use my video** to open a local MP4 or WebM supported by Chrome. The local file stays on your device and is released when you leave Horizon. Select **Rooms** to visit the three earlier rooms.
 3. Press **U** to cycle within the current group. In **To orbit**, open **Chapters** or press **C**. Pick **Twin landings** for the descent or **First orbit** for the orbital map. **R** restarts the countdown. **Falcon Heavy** remains the shorter fixed-camera option. Choose **Look out** or press **G** to hide the room. Drag to pan and scroll or pinch to zoom. Use **Back** or **G** to return to the operator. **H** toggles the interface.
 4. Press **P** to pause or resume video. Drag the timeline to seek. **M** controls the original music separately. Select the right desk for a live spectrum of the score. Press **Esc** to leave the instrument.
 5. **Morning** and **Night**, or **T**, change the lighting. Press **Home** to return to the entrance. The long recording continues as you change lighting or move around. The current built-in view and long video positions are remembered until the page reloads.
 6. Open **Look out → YouTube & credits** for original releases. The external links need internet access. Detailed attribution is in [CREDITS.md](CREDITS.md).
+
+The online edition loads the selected recording as you play. For a slow or metered connection, use the offline collection for repeated sessions. A desktop browser with hardware acceleration gives the best results.
 
 ## Market screens
 
@@ -70,6 +76,8 @@ npm ci
 npm test
 npm run film
 ```
+
+For a static website, run `npm run build:web` and serve `dist/site/` over HTTP with byte ranges enabled for MP4 files. To check the live website, run `node tools/test-site.mjs`. You can pass a local server URL as its first argument.
 
 The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Run `node tools/test-online.mjs` separately to check both public providers with a BTC stream and an Apple test request. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
 
