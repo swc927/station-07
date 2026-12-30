@@ -65,9 +65,9 @@ export function createStage(canvas,manual=false){
   }
  }
  const interior=scene.children.filter(o=>!o.isLight&&o!==hall.exterior)
- function render(t,p,bins,mode=0,scan=-1,mark=null,first=false,day=0,env=0,outside=false){
+ function render(t,p,bins,mode=0,scan=-1,mark=null,first=false,day=0,env=0,outside=false,reading=false){
   hall.update(t,day,env,outside)
-  bloom.strength=outside?.064:.177-.055*day
+  bloom.strength=reading?.038:outside?.064:.177-.055*day
   if(outside){
    const visible=interior.filter(o=>o.visible)
    for(const o of visible)o.visible=false

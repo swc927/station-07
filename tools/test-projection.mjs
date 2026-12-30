@@ -30,6 +30,11 @@ for(const [width,height] of [[1440,810],[390,844]]){
  face.position.set(0,0,-800);check(false)
  face.position.set(0,0,-.2);check(false)
  face.rotation.set(0,0,0);face.position.set(0,0,-.1);check(false)
+ // A nearer widget covers a farther one within a transparent screen opening.
+ face.position.set(0,0,-5);check(true)
+ const front=Number(element.style.zIndex)
+ face.position.z=-8;check(true)
+ assert(front<0&&front>Number(element.style.zIndex))
  face.position.set(100,0,-5);check(false)
  face.rotation.y=Math.PI;face.position.set(0,0,-6);check(false)
  face.rotation.y=0;check(true)

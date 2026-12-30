@@ -45,6 +45,9 @@ export function projectScreen(element,face,camera,width=1120,height=476){
  if(!style.transformOrigin||style.width!==width+'px'||style.height!==height+'px'||style.position!=='fixed'){
   Object.assign(style,{position:'fixed',left:'0',top:'0',width:width+'px',height:height+'px',transformOrigin:'0 0'})
  }
+ // Where two stacks overlap, the nearer widget must fill the WebGL opening.
+ // Negative layers keep every widget below the transparent room canvas.
+ style.zIndex=-Math.round(100*(m[15]+(m[3]*width+m[7]*height)/2))
  // Keep DOM content flat at z=0, with no depth interaction with other UI.
  m[2]=m[6]=m[14]=m[8]=m[9]=m[11]=0
  m[10]=1

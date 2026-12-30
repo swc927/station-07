@@ -1,4 +1,5 @@
 import {catalog,layout,number} from './market-list.js'
+import {installPreferences,validTicker} from './market-preferences.js'
 import {startFeed} from './feeds.js'
 import {publicScreen,publicSymbol} from './public-quotes.js'
 import {startStockStream} from './stock-stream.js'
@@ -28,11 +29,13 @@ function view(q){
  return {name,market:market.label,tint:market.tint,symbol:symbol||'TICKER',period,provider:providers[feed],status:mode,quote,samples,stocks}
 }
 
-export function installMarkets({maps,root,screens:faces,wall,wallFaces},straighten,showWall){
+export function installMarkets({maps,root,screens:faces,wall,wallFaces},straighten,showWall,readScreen){
  const dialog=$('markets'),button=$('marketButton'),clear=$('endFeeds')
  const panels=[...dialog.querySelectorAll('article')],switches=[...dialog.querySelectorAll('.switchScreens button')]
- $('roomTools').append(button)
+ const selector=$('readSelect'),quick=[$('connectAll'),$('readConnect')]
+ $('roomTools').append($('marketActions'))
  const screens=layout.map(([kind,symbol])=>[fresh(kind,symbol)])
+ const updatePreferences=installPreferences(screens,choices,fresh,$)
  const editors=[],nav=[]
  let selected=0
  for(let i=0;i<screens.length;i++){
@@ -49,6 +52,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   b.setAttribute('aria-controls',panels[i].id)
   b.onclick=()=>selectPanel(i)
   nav.push(b)
+  selector.add(new Option('',String(i+1)))
   dialog.querySelector('.screenNav').append(b)
  }
  const eligible=q=>!q.stop&&!q.trial&&!q.queued&&['kraken','public'].includes(source(q))&&symbolOf(q)
@@ -56,19 +60,30 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   const rows=screens[i],names=rows.map(q=>symbolOf(q)||'Custom').join(' + ')
   nav[i].title='Screen '+number(i)+' · '+names
   nav[i].setAttribute('aria-label',nav[i].title)
+  const option=selector.options[i]
+  if(option.text!==nav[i].title)option.text=nav[i].title
   nav[i].dataset.active=rows.some(q=>q.stop)
   nav[i].dataset.error=rows.some(q=>q.status==='error')
  }
  // Only an active connection can lend its credential to another ticker on the same provider.
  const activeKey=q=>screens.flat().find(t=>t.stop&&t.key&&source(t)===source(q))?.key
  function indicators(){
+  updatePreferences()
   const rows=screens.flat(),active=rows.filter(q=>q.stop).length,queued=rows.filter(q=>q.queued).length
   clear.hidden=$('wallDisconnect').hidden=!active&&!queued&&!rows.some(q=>q.quote)
   button.dataset.active=active>0
   $('wallCount').textContent=active+' / '+rows.length+' enabled'
   const bulk=$('wallConnect'),roomButton=$('roomConnect')
   bulk.disabled=!!queued||!rows.some(eligible)
-  bulk.textContent=queued?'Connecting '+queued+'…':'Connect free feeds'
+  bulk.textContent=queued?'Connecting '+queued+'…':'Connect all'
+  const stop=!!queued||bulk.disabled&&active>0
+  for(const action of quick){
+   action.dataset.stop=stop
+   action.disabled=!stop&&bulk.disabled
+   action.textContent=queued?'Stop · '+active+'/'+rows.length:stop?'Disconnect all':'Connect all'
+   action.title=stop?$('wallCount').textContent+' · Stop all feeds':
+    'Start all key-free Kraken and TradingView feeds. US stocks and ETFs are delayed.'
+  }
   bulk.hidden=!queued&&!rows.some(eligible)
   roomButton.disabled=bulk.disabled
   roomButton.textContent=bulk.textContent
@@ -194,9 +209,8 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
    clearTimeout(q.queued);q.queued=null
    const stocks=q.kind==='stocks',symbol=sample?'AAPL':symbolOf(q)
    const free=source(q)==='public'
-   const valid=free?/^(?:(?:NASDAQ|NYSE|AMEX):)?[A-Z]{1,6}(?:[.-][A-Z])?$/:stocks?/^[A-Z]{1,6}(?:[.-][A-Z])?$/:/^[A-Z0-9]{1,12}$/
    const preset=catalog[q.kind].tickers?.[symbol]
-   if(!preset&&!valid.test(symbol)){
+   if(!preset&&!validTicker(q.kind,q.provider,symbol)){
     q.detail=stocks?'Enter a US ticker such as IBM.':'Enter a Kraken symbol such as ALGO, without /USD.'
     if(q===current&&dialog.open)custom.focus()
     render();indicators();return
@@ -332,13 +346,36 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   }))
   indicators()
  }
+ function showScreens(){
+  if(!root.visible)$('showPanels').click()
+ }
+ for(const action of quick)action.onclick=()=>{
+  if(action.dataset.stop==='true')return disconnectAll()
+  showScreens()
+  connectFree()
+ }
+ function read(i=selected){
+  if(dialog.open)dialog.close()
+  showScreens()
+  selectPanel(i)
+  selector.selectedIndex=i
+  readScreen(i)
+ }
+ const shift=n=>read((selector.selectedIndex+n+screens.length)%screens.length)
+ $('zoomScreen').onclick=$('zoomSelected').onclick=()=>read()
+ $('readEdit').onclick=()=>open(selector.selectedIndex)
+ $('readPrev').onclick=()=>shift(-1)
+ $('readNext').onclick=()=>shift(1)
+ $('leaveRead').onclick=()=>readScreen(-1)
+ selector.onchange=()=>read(selector.selectedIndex)
  $('wallConnect').onclick=connectFree
  $('roomConnect').onclick=()=>{
   dialog.close()
-  if(!wall.visible&&!root.visible)$('showPanels').click()
+  if(!wall.visible)showScreens()
   connectFree()
  }
  $('showPanels').onclick=e=>{
+  if(root.visible)readScreen(-1)
   root.visible=!root.visible
   e.currentTarget.setAttribute('aria-pressed',root.visible)
   e.currentTarget.textContent=(root.visible?'Hide':'Show')+' room screens'
@@ -352,5 +389,5 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
    editor.position(camera,dialog.open?null:face,dialog.open&&!panels[i].hidden)
   })
  }
- return {open,position,label:i=>nav[i].title}
+ return {open,position,read,shift,label:i=>nav[i].title}
 }

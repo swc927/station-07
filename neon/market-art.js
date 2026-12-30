@@ -14,18 +14,24 @@ export function paint(map,index,items){
   c.font=size+'px '+font+', sans-serif';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y,max)
  }
  const bar=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+ const dot=(x,y,r,color)=>{c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=color;c.fill()}
  function plot(samples,accent,left,base,w,h){
   const quote=samples.at(-1)
   const data=samples.map(q=>q.price)
   const top=Math.max(...data),low=Math.min(...data),t0=samples[0].time,dt=quote.time-t0
   if(dt>0){
+   const area=c.createLinearGradient(0,base,0,base+h+12)
+   area.addColorStop(0,accent+'66');area.addColorStop(1,accent+'08')
    c.beginPath()
+   let y
    for(const q of samples){
-    const x=left+w*(q.time-t0)/dt,y=base+h*(top>low?(top-q.price)/(top-low):.5)
+    const x=left+w*(q.time-t0)/dt
+    y=base+h*(top>low?(top-q.price)/(top-low):.5)
     c.lineTo(x,y)
    }
-   c.lineWidth=8;c.lineJoin='round';c.strokeStyle=accent;c.stroke()
-   c.lineTo(left+w,base+h+12);c.lineTo(left,base+h+12);c.closePath();c.fillStyle=accent+'22';c.fill()
+   c.lineWidth=h>150?10:8;c.lineJoin='round';c.strokeStyle=accent;c.stroke()
+   c.lineTo(left+w,base+h+12);c.lineTo(left,base+h+12);c.closePath();c.fillStyle=area;c.fill()
+   dot(left+w,y,16,accent+'45');dot(left+w,y,9,white)
   }
   return dt>0
  }
@@ -39,18 +45,19 @@ export function paint(map,index,items){
    const y=76+200*n
    bar(0,y,1120,198,market==='Crypto'?'#201c28':'#0b2338')
    bar(0,y,9,198,tint)
-   text(symbol,34,y+74,63,tint,'left','Space',295)
-   text(quote?price(quote.price):'—',355,y+74,63,white,'left','Space',422)
-   text(status,1085,y+59,36,indicator(status,tint),'right','Mono')
+   text(status,35,y+128,39,indicator(status,tint),'left','Mono')
+   text(provider.toUpperCase(),35,y+174,32,'#b3dceb','left','Mono')
    if(quote){
-    text(percent(quote.change)+'  '+period,35,y+133,37,quote.change<0?'#ff8797':'#75f9bc','left','Mono',476)
-    text(asOf(quote.time),1085,y+176,31,'#b3dceb','right','Mono')
-    plot(samples,tint,821,y+79,254,51)
+    text(symbol,34,y+79,symbol.length>6?55:76,tint,'left','Space',264)
+    text(price(quote.price),322,y+84,86,white,'left','Space',447)
+    text(percent(quote.change)+'  '+period,325,y+143,49,quote.change<0?'#ff8797':'#75f9bc','left','Space',440)
+    text(asOf(quote.time),1085,y+179,31,'#b3dceb','right','Mono')
+    plot(samples,tint,805,y+26,265,99)
    }else{
-    text(market.toUpperCase(),35,y+130,34,'#b3dceb','left','Mono')
-    text('SELECT TO MANAGE  ›',1085,y+167,32,'#b3dceb','right','Mono')
+    text(symbol,34,y+79,78,tint,'left','Space',668)
+    text(market.toUpperCase(),1085,y+70,41,white,'right','Mono',345)
+    text('SELECT TO MANAGE  ›',1085,y+174,32,'#b3dceb','right','Mono')
    }
-   text(provider.toUpperCase(),35,y+176,31,tint,'left','Mono')
   })
   map.needsUpdate=true
   return
@@ -61,20 +68,25 @@ export function paint(map,index,items){
  for(let x=0;x<1120;x+=40)bar(x,80,1,318,'#87aac124')
  for(let y=80;y<=398;y+=40)bar(0,y,1120,1,'#87aac124')
  bar(0,0,1120,5,accent);bar(25,23,8,38,accent)
- text(screen+'   /   '+market.toUpperCase(),56,58,40,white)
- text(status,1080,57,35,indicator(status,accent),'right','Mono')
+ text(screen+'   /   '+market.toUpperCase(),56,58,44,white)
+ const signal=indicator(status,accent)
+ if(status==='PUBLIC'||status==='DELAYED'){
+  text('TRADINGVIEW · '+status,1080,56,36,signal,'right','Mono',480)
+ }else text(status,1080,57,42,signal,'right','Mono')
+ if(status==='LIVE'||status==='OPEN')dot(1080-c.measureText(status).width-28,42,10,signal)
  bar(0,79,1120,2,accent+'61')
  bar(0,399,1120,2,accent+'61')
- text(provider.toUpperCase(),33,452,34,accent,'left','Mono')
- text(quote?asOf(quote.time):'SELECT TO MANAGE  ›',1081,452,32,'#b3dceb','right','Mono')
+ text(provider.toUpperCase(),33,452,38,accent,'left','Mono')
+ text(quote?asOf(quote.time):'SELECT TO MANAGE  ›',1081,452,35,'#b3dceb','right','Mono')
  if(quote){
-  text(symbol+' / USD',35,153,symbol.length>6?44:57,accent,'left','Space',555)
-  text(price(quote.price),33,263,price(quote.price).length>11?67:86,white,'left','Space',555)
-  text(percent(quote.change),35,353,48,quote.change<0?'#ff7088':'#6ffaba','left','Space',285)
-  text(period,347,352,34,'#a9bed5','left','Mono')
-  const chart=plot(samples,accent,624,134,445,175)
-  if(!chart)text(!quote.open?'MARKET CLOSED':'FIRST QUOTE',845,234,36,'#9bb8cc','center','Mono')
-  text(chart?'RECENT SAMPLES':unit,846,369,29,accent,'center','Mono')
+  text(symbol+' / USD',35,154,symbol.length>6?50:70,accent,'left','Space',577)
+  const value=price(quote.price)
+  text(value,30,273,value.length>11?97:121,white,'left','Space',585)
+  text(percent(quote.change),35,364,69,quote.change<0?'#ff7088':'#6ffaba','left','Space',360)
+  text(period,607,362,44,'#c7dfef','right','Mono')
+  const chart=plot(samples,accent,643,112,431,202)
+  if(!chart)text(!quote.open?'MARKET CLOSED':'FIRST QUOTE',858,234,43,'#b3dceb','center','Mono')
+  text(chart?'RECENT SAMPLES':unit,858,370,34,accent,'center','Mono')
  }else{
   // The standby graphic is an instrument dial. No invented price history.
   const cx=887,cy=239
@@ -98,9 +110,9 @@ export function paint(map,index,items){
    const badge=market==='Forex'?symbol.slice(0,3):market==='Index CFDs'?'CFD':market.endsWith('ETFs')?'ETF':market==='Commodities'?({GOLD:'Au',SILVER:'Ag',NATGASUSD:'Gas'}[symbol]||'Oil'):symbol
    text(badge,cx,cy+22,badge.length>3?48:66,accent,'center','Space',162)
   }
-  text(symbol,36,223,symbol.length>7?83:116,white,'left','Space',620)
-  text(name,43,288,43,accent,'left','Space',657)
-  text(unit,43,361,34,'#b9d4e9','left','Mono')
+  text(symbol,36,221,symbol.length>7?94:135,white,'left','Space',657)
+  text(name,43,293,52,accent,'left','Space',657)
+  text(unit,43,361,40,'#b9d4e9','left','Mono')
  }
  map.needsUpdate=true
 }

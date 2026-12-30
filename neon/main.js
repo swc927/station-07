@@ -38,7 +38,7 @@ function stopInput(){
 function straighten(){
  hero.speed=hero.vx=hero.vz=0;cancelWalk();stopInput();$('tooltip').hidden=true
 }
-let env=parent.savedView??missionView,lens=null,watching=false,bank=0
+let env=parent.savedView??missionView,lens=null,watching=false,bank=0,reading=-1
 const recent=[0,4]
 const timeline=$('timeline')
 timeline.oninput=()=>scene?.movie.seek(+timeline.value)
@@ -155,6 +155,7 @@ for(let i=1;i<=5;i++){
 all('[data-bank]').forEach(b=>b.onclick=()=>setBank(Number(b.dataset.bank)))
 function showWall(value){
  if(!scene)return
+ if(reading>=0)readScreen(-1)
  straighten()
  watching=scene.markets.wall.visible=value
  body.classList.toggle('watching',value)
@@ -162,11 +163,39 @@ function showWall(value){
  setBank(value&&innerWidth<innerHeight?1:0)
  world.focus({preventScroll:true})
 }
+let readBarHeight=0
+new ResizeObserver(([entry])=>{
+ readBarHeight=entry.target.offsetHeight
+}).observe($('readControls').firstElementChild)
+// Inspect the actual monitor without changing the operator or orbit camera.
+function readScreen(index){
+ if(index===reading)return
+ if(index>=0){
+  if(watching)showWall(false)
+  if(lens)setView(false)
+  if(body.classList.contains('clear'))clearHud(false)
+ }
+ straighten()
+ reading=index
+ body.classList.toggle('reading',index>=0)
+ world.style.cursor=''
+ syncCamera()
+ if(!modal())world.focus({preventScroll:true})
+}
 function syncCamera(){
  if(!scene)return
  const cam=scene.camera
  cam.near=watching?bank?1.9:7.5:.042
- if(watching){
+ if(reading>=0){
+  const face=scene.markets.screens[reading],{width,height}=face.geometry.parameters
+  const distance=1.85,fit=Math.min(.72,1-2*(readBarHeight+12)/innerHeight)
+  const span=Math.max(height/Math.max(.35,fit),width/(cam.aspect*(cam.aspect<1?.93:.79)))
+  cam.position.copy(face.position)
+  cam.quaternion.copy(face.quaternion)
+  cam.translateZ(distance)
+  cam.fov=2*Math.atan(span/(2*distance))*180/Math.PI
+  cam.updateProjectionMatrix()
+ }else if(watching){
   const a=bank?(3-bank)*Math.PI/8:0
   cam.position.set(0,3.3,bank?0:-5.5)
   cam.rotation.set(0,Math.PI+a,0,'YXZ')
@@ -185,6 +214,7 @@ function syncCamera(){
  cam.updateMatrixWorld()
 }
 function reset(){
+ if(reading>=0)readScreen(-1)
  if(watching)showWall(false)
  if(lens)setView(false)
  straighten();Object.assign(hero,entrance());Object.assign(view,orbit())
@@ -214,6 +244,7 @@ function use(id){
 function route(hit){
  if(!hit)return
  const i=hit.id
+ if(reading>=0&&i<3)return
  if(i>=3){marketScreens.open(i-3);return}
  if(i>=0&&near(hero)===i&&!hero.air){use(i);return}
  path=pathTo(hero,i<0?{x:hit.x,z:hit.z}:stationTarget(i,hero));arrival=i
@@ -246,6 +277,21 @@ addEventListener('keydown',e=>{
  if($('markets').open)return
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
+ if(k==='z'&&!e.repeat){
+  if(reading>=0)readScreen(-1)
+  else marketScreens.read()
+  return
+ }
+ if(reading>=0&&k!=='j'){
+  if(e.repeat)return
+  if(k==='arrowleft'||k==='arrowright'){
+   e.preventDefault();marketScreens.shift(k==='arrowleft'?-1:1);return
+  }
+  if(k==='k'){$('readEdit').click();return}
+  if(!['escape','home','w','a','s','d','g','v'].includes(k))return
+  readScreen(-1)
+  if(k==='escape')return
+ }
  if(k==='j'&&!e.repeat){
   if(body.classList.contains('clear'))clearHud(false)
   showWall(!watching);return
@@ -308,7 +354,7 @@ addEventListener('blur',event=>{
 document.addEventListener('visibilitychange',()=>{stopInput();last=0})
 addEventListener('resize',()=>scene?.resize())
 function zoom(k){
- if(watching)return
+ if(watching||reading>=0)return
  if(lens){lens.fov=clamp(lens.fov*k,env===0?16:12,env>=4?59:env===0?44:96);return}
  if(!view.first)view.range=clamp(view.range*k,2.56,6.4)}
 world.onwheel=e=>{e.preventDefault();zoom(Math.exp(.00125*clamp(e.deltaY,-160,160)))}
@@ -335,7 +381,7 @@ world.onpointermove=e=>{
   }
   travel+=hypot(dx,dy)
   if(travel>4){
-   if(watching)return
+   if(watching||reading>=0)return
    if(lens){
     const scale=lens.fov*Math.PI/(180*innerHeight)
     lens.yaw-=dx*scale
@@ -405,13 +451,13 @@ let wasScanning=false
 function frame(ms){
  const dt=last?Math.min(.08,(ms-last)*.001):0
  last=ms;t+=dt
- if(!lens&&!watching)update(dt)
+ if(!lens&&!watching&&reading<0)update(dt)
  const bands=music.read();waveform(bands)
  syncCamera()
  const q=(t-sweep)/3.75
  if(wasScanning&&q>1)notify(species[mode]+' scan complete')
  wasScanning=q<=1
- scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first,window.daylight(),env,!!lens&&!watching)
+ scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first||reading>=0,window.daylight(),env,!!lens&&!watching,reading>=0)
  marketScreens.position(scene.camera,!!lens)
  transport()
  requestAnimationFrame(frame)
@@ -419,7 +465,7 @@ function frame(ms){
 async function main(){
  await next();await next()
  scene=createStage(world)
- marketScreens=installMarkets(scene.markets,straighten,showWall)
+ marketScreens=installMarkets(scene.markets,straighten,showWall,readScreen)
  scene.movie.update(env,window.daylight())
  const loaded=performance.now()
  while(!scene.ready()||(body.dataset.footage==='loading'&&performance.now()-loaded<6000))await next()

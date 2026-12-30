@@ -1,7 +1,7 @@
 import {clamp,blend,cos,sin,hypot,sites,home} from './motion.js'
 // The original start in motion.js also serves Relay 09 and the legacy film.
 export const entrance=()=>({...home(),x:-1.2})
-export const orbit=()=>({yaw:0,pitch:-.122,range:4.86,first:false})
+export const orbit=()=>({yaw:0,pitch:-.154,range:4.86,first:false})
 export function follow(cam,p,view){
  const {yaw,pitch,range,first}=view
  const c=cos(yaw),s=sin(yaw),ratio=cam.aspect
@@ -32,7 +32,7 @@ export function follow(cam,p,view){
   rise=Math.max(rise,k*(site===sites[0]?4.6:3.21))
   reach=blend(reach,Math.min(reach,Math.max(1.08,dot-.8)),k*.75)
  }
- const anchor=1.59+.51*overview*Math.min(1,reach/4.7)+p.y*.78
+ const anchor=1.59+.67*overview*Math.min(1,reach/4.7)+p.y*.78
  const dy=clamp(anchor+range*sin(pitch)+rise*.84,.42,4.39)
  cam.position.set(bx+s*reach,dy,bz+c*reach)
  cam.lookAt(bx,anchor-.28*clamp(rise,0,1),bz)

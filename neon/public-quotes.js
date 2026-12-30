@@ -10,7 +10,7 @@ export function publicSymbol(symbol,preset){
 
 function widget(symbol,split){
  const type=split?'single-quote':'mini-symbol-overview'
- const config={symbol,width:'100%',height:split?101:112,colorTheme:'dark',isTransparent:false,
+ const config={symbol,width:'100%',height:split?101:105,colorTheme:'dark',isTransparent:false,
   utm_medium:'widget_new',utm_campaign:type}
  if(!split)config.dateRange='1D'
  // Do not include local paths, query strings, keys or user input beyond the ticker.
@@ -43,7 +43,7 @@ export function publicScreen(panel,canvas){
   for(let i=0;i<2;i++){
    const symbol=slots[i]?.publicTicker
    const id=symbol&&symbol+(split?'/split':'/full')
-   const top=28+i*70,rowHeight=split?70:112
+   const top=28+i*70,rowHeight=split?70:140
    if(symbol){
     // Paint runs before every sync. Reopen only rows with provider widgets.
     const scale=canvas.width/width
@@ -55,7 +55,8 @@ export function publicScreen(panel,canvas){
    if(!id)continue
    const frame=widget(symbol,split)
    frame.style.top=top+'px'
-   frame.height=rowHeight
+   frame.height=split?rowHeight:105
+   if(!split)frame.className='fullChart'
    layer.append(frame)
    frames[i]={id,frame}
   }

@@ -29,9 +29,9 @@ export function overhead(scene){
   const trim=glow(side<0?0xffab47:0x26dfff,1.85)
   const columns=side<0?[[0,5,6,7],[15,13,10,11,8,9]]:[[1,2,3,4],[19,18,17,16,14,12]]
   for(const [col,indices] of columns.entries()){
-   const width=col?2.26:2.43,height=width*476/1120,step=height+.09
-   const stand=group(shell,side*(col?7.81:4.70),0,col?-1.52:-1.22,-side*(col?1.21:.448))
-   const base=col?.61:2.65
+   const width=col?2.78:2.94,height=width*.39,step=height+.09
+   const stand=group(shell,side*(col?7.78:4.26),0,col?-1.46:-1.18,-side*(col?1.175:.448))
+   const base=col?.23:2.62
    for(const sign of [-1,1]){
     const x=sign*.73
     box(stand,steel,x,(7.65+base)/2,-.22,.082,7.65-base,.11)

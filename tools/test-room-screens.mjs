@@ -48,26 +48,27 @@ try{
   assert(symbols[i],'Expected an unused stock preset for screen '+(i+1))
   await select.selectOption(symbols[i])
  }
+ await close()
  assert.deepEqual(errors,[])
  assert.equal(embeds,0)
  consent=true
- await click('#roomConnect')
+ await click('#connectAll')
  const layers=find('body > .quoteLayer:visible:has(iframe)')
  async function inRoom(){
   await find('#marketButton').waitFor()
   await layers.nth(19).waitFor()
   assert.equal(await layers.count(),20)
-  assert.equal(await find('body.watching,body.observing,#markets[open]').count(),0)
+  assert.equal(await find('body.reading,body.watching,body.observing,#markets[open]').count(),0)
  }
  await inRoom()
  for(let i=0;embeds<20&&i<30;i++)await page.waitForTimeout(100)
  assert.equal(embeds,20)
- console.log('PASS 20 distinct defaults and opt-in projections in the walkable room')
+ console.log('PASS 20 distinct defaults and one-click Connect all in the walkable room')
 
  const targets=await layers.evaluateAll(nodes=>nodes.map(node=>{
   const r=node.getBoundingClientRect(),frame=node.querySelector('iframe')
   const {symbol}=JSON.parse(decodeURIComponent(new URL(frame.src).hash.slice(1)))
-  return {x:r.x+r.width/2,y:r.y+r.height/2,symbol:symbol.split(':').pop()}
+  return {x:r.x+r.width/2,y:r.y+r.height/2,symbol:symbol.split(':').pop(),title:frame.title}
  }))
  assert.deepEqual(new Set(targets.map(t=>t.symbol)),new Set(symbols))
  for(const {x,y,symbol} of targets){
@@ -81,6 +82,59 @@ try{
   await inRoom()
  }
  console.log('PASS all 20 3D screen centres open their matching editor and ticker')
+
+ // Measure the actual projected widget for the chosen instrument. Changing
+ // the selector alone cannot pass if the camera still faces another screen.
+ const selector=find('#readSelect')
+ async function checkZoom(n){
+  const title=targets.find(target=>target.symbol===symbols[n-1]).title
+  const {width}=page.viewportSize()
+  await room.waitForFunction(({title,width,n})=>{
+   if(innerWidth!==width||!document.body.classList.contains('reading')||
+      document.querySelector('body.watching,body.observing,#markets[open]')||
+      Number(document.getElementById('readSelect').value)!==n)return false
+   const layer=document.querySelector('body > .quoteLayer:not([hidden]):has(iframe[title="'+title+'"])')
+   if(!layer)return false
+   const r=layer.getBoundingClientRect()
+   return r.width>=innerWidth*(width===1440 ? .6 : .5)&&r.left>=0&&r.right<=innerWidth&&
+    r.top>=0&&r.bottom<=innerHeight&&Math.abs(r.left+r.width/2-innerWidth/2)<innerWidth*.05&&
+    Math.abs(r.top+r.height/2-innerHeight/2)<innerHeight*.12
+  },{title,width,n},{timeout:5000}).catch(()=>assert.fail('Zoom missed screen '+n+' ('+title+') at width '+width))
+ }
+ await click('#zoomScreen')
+ await selector.waitFor()
+ for(let n=1;n<=symbols.length;n++){
+  await selector.selectOption(String(n))
+  await checkZoom(n)
+ }
+ await find('#world').focus()
+ await page.keyboard.press('ArrowLeft')
+ await checkZoom(19)
+ await page.keyboard.press('ArrowRight')
+ await checkZoom(20)
+ await click('#readEdit')
+ assert.equal(await find('#markets[open] article[data-selected=true] .symbol').inputValue(),symbols[19])
+ await click('.screenNav [data-screen="2"]')
+ await click('#zoomSelected')
+ await checkZoom(2)
+ await page.keyboard.press('Escape')
+ await inRoom()
+ for(const [width,height] of [[390,844],[844,390]]){
+  await page.setViewportSize({width,height})
+  await click('#zoomScreen')
+  await selector.selectOption('1')
+  await checkZoom(1)
+  await click('#leaveRead')
+  await inRoom()
+ }
+ await page.setViewportSize({width:1440,height:810})
+ await inRoom()
+ await room.waitForFunction(({title,x})=>{
+  const face=document.querySelector('body > .quoteLayer:not([hidden]):has(iframe[title="'+title+'"])')
+  const r=face?.getBoundingClientRect()
+  return r&&Math.abs(r.left+r.width/2-x)<1
+ },targets[0],{timeout:5000})
+ console.log('PASS 20 centred zoom views, arrows, editor, Escape and mobile return')
 
  // Movement must work with widgets still loaded. Confirm that the projected
  // screens move in the opposite direction and return with the home camera.
@@ -122,12 +176,20 @@ try{
  await page.keyboard.press('j')
  await inRoom()
  await click('#marketButton')
+ if(await room.evaluate(()=>!!document.body.moveBefore))assert.equal(embeds,20,'Widgets reloaded')
+ // Reconnect one disconnected row through the original editor action.
+ await click('.screenNav [data-screen="1"]')
+ await click('#leftScreen .connect')
+ assert.equal(await find('#markets [data-slot][data-state=public]').count(),19)
+ await click('#roomConnect')
+ await inRoom()
+ assert.equal(await find('#markets [data-slot][data-state=public]').count(),20)
+ await click('#marketButton')
  await click('#endFeeds')
  consent=false
  await close()
  assert.equal(await find('.quoteLayer iframe').count(),0)
  assert.equal(await find('#markets [data-slot][data-state=off]').count(),20)
- if(await room.evaluate(()=>!!document.body.moveBefore))assert.equal(embeds,20,'Widgets reloaded')
  assert.deepEqual(errors,[])
- console.log('PASS room screen toggle, Look out, wall round trip and disconnect')
+ console.log('PASS room screen toggle, Look out, wall round trip, editor reconnect and disconnect')
 }finally{await browser.close()}
