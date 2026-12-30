@@ -79,6 +79,9 @@ try{
   }
  }))
  assert.equal(await find('#markets [data-slot]:not([hidden])').count(),200)
+ const symbols=await find('#markets article').evaluateAll(panels=>
+  panels.map(panel=>panel.querySelector('[data-slot="0"] span').textContent))
+ assert(symbols.every(Boolean))
  // Keep editor order for later measurements. Opening an editor moves the layer.
  const ordered=await room.evaluateHandle(()=>[...document.querySelectorAll('#markets article .quoteLayer')])
  await click('#viewWall')
@@ -142,15 +145,27 @@ try{
   }
   return points
  }
- async function pick({x,y,n}){
+ async function pick({x,y,n},bank=0,closeOnly=false){
   await page.mouse.click(x,y)
-  await find('#markets[open]').waitFor({timeout:4000}).catch(()=>assert.fail('Missed wall screen '+n))
-  assert.equal(await find('.screenNav [aria-pressed=true]').getAttribute('data-screen'),String(n))
-  await click('#markets .disc')
+  const lens=find('#marketLens[open]')
+  await lens.waitFor({timeout:4000}).catch(()=>assert.fail('Missed wall screen '+n))
+  assert.equal(await lens.getAttribute('data-screen'),String(n))
+  assert.equal((await lens.locator('#lensSymbol').textContent()).trim(),symbols[n-1])
+  if(closeOnly){
+   await click('#lensClose')
+  }else{
+   if(n===1||n===100)await click('#lensEdit')
+   else await find('#lensEdit').evaluate(button=>button.click())
+   await find('#markets[open]').waitFor({timeout:4000})
+   assert.equal(await find('.screenNav [aria-pressed=true]').getAttribute('data-screen'),String(n))
+   await click('#markets .disc')
+  }
+  assert.equal(await find('#marketLens[open],#markets[open]').count(),0)
+  assert.equal(await find('body.watching .wallBank [aria-pressed=true]').getAttribute('data-bank'),String(bank))
  }
  const all=await grid(0,10,10)
  for(const point of all)await pick(point)
- console.log('PASS all 100 head-on wall centres open the matching editor')
+ console.log('PASS all 100 wall picks open the matching hologram, first split ticker and editor')
 
  // A focused group must fit between the toolbars in both orientations.
  for(const [width,height] of [[390,844],[844,390],[1440,900]]){
@@ -164,7 +179,8 @@ try{
   for(let bank=1;bank<=5;bank++){
    await click('[data-bank="'+bank+'"]')
    const group=await grid(bank,width>height?4:2,width>height?5:10)
-   if(bank===1||bank===5)await pick(group[bank===1?0:19])
+   if(bank===1||bank===5)await pick(group[bank===1?0:19],bank)
+   if(bank===5)await pick(group[19],bank,true)
   }
  }
  await ordered.dispose()

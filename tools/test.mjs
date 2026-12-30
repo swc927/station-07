@@ -126,6 +126,8 @@ try{
  await shot('mission-room',500)
  for(const [id,x] of [['leftScreen',87],['rightScreen',185]]){
   await page.mouse.click(x,106)
+  await p.waitForSelector('#marketLens[open]')
+  await click('#lensEdit')
   await p.waitForSelector('#markets[open] #'+id+'[data-selected=true]')
   await press('Escape')
  }

@@ -1,6 +1,6 @@
 # Horizon Mission · Interactive observatory
 
-[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.8.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
+[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.9.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
 
 ![Horizon flight deck with the Falcon Heavy launch, orbital hologram and 100 floating market displays](assets/flight-deck.jpg)
 
@@ -24,6 +24,15 @@ Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views 
 
 The online edition loads the selected recording as you play. For a slow or metered connection, use the offline collection for repeated sessions. A desktop browser with hardware acceleration gives the best results.
 
+## Open a market hologram
+
+Click or tap any of the 100 market screens in the room or on the wall. A large chart floats in front of you. Select **Connect** for that instrument, or use **Connect all** in the room first. Opening an offline screen leaves its feed off. **I** opens the selected screen. In Zoom, choose **Chart**.
+
+- Move the pointer or drag across the chart to read a price and its UTC timestamp. Toggle **EMA 9** or **SMA 20** to compare the exponential and simple moving averages with the price. The gauge shows **RSI 14**, the relative strength index. Indicators appear after 9, 20 and 15 separate readings respectively.
+- Each point represents one price observation. The horizontal spacing counts readings, which can arrive at irregular times. The chart uses up to 100 observations. Its change covers the displayed readings. The large percentage beside the price uses the period printed below it. Check the source, time and stale status.
+- Connected public stock screens use TradingView’s [Advanced Chart](https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/) and [Technical Analysis](https://www.tradingview.com/widget-docs/widgets/symbol-details/technical-analysis/) widgets. Select the interval in each widget. US stock and ETF data can be delayed. Availability varies by exchange.
+- Use the arrows to browse screens or tap a ticker on a split screen. **Edit** opens its settings. **Zoom** moves to the physical display. **Esc** or the close button dismisses the hologram, leaving your camera, screen choices and active feeds in place. **Disconnect** stops just the selected ticker.
+
 ## Floating market displays
 
 At the entrance, the blue **100** counts the screens. Before connecting, each display shows its assigned symbol and screen number. Select **Connect all** to see prices. The room projects the largest 24-hour gain and loss above two rotating light rings. Click a floating percentage to zoom to that instrument. Use **Top movers** for the complete rankings.
@@ -40,14 +49,14 @@ The room highlights the leading rise and fall. Select **Top movers** or press **
 
 Returning visitors keep their saved assignments. Horizon extends layouts of 20 or 50 screens with additional instruments. To try a different set, open **Markets** and select **Live 100** or **Mixed markets**. The mixed set includes the previous 50 choices, with stocks, forex, commodity quotes, index CFDs and funds. Changing sets stops the feeds. **Undo** restores the previous selections. Only **Save layout** replaces the saved copy.
 
-Choose **Zoom** (magnifying glass or **Z**) to read a screen up close. Use the screen list or **← / →** to move between monitors. **Edit** opens the current screen’s controls. **Back** or **Esc** returns you to the same spot. To zoom straight to a particular display, click it in the room and choose **Zoom in**. **Markets → Hide room screens** clears the view without stopping the feeds.
+Choose **Zoom** (magnifying glass or **Z**) to read a screen up close. Use the screen list or **← / →** to move between monitors. **Edit** opens the current screen’s controls. **Back** or **Esc** returns you to the same spot. To zoom straight to a particular display, click it in the room and choose **Zoom**. **Markets → Hide room screens** clears the view without stopping the feeds.
 
-1. Select any physical screen or press **K** and pick a number from **01–100**. The editor shows the pair side by side on desktop. On a phone, tap the number of the screen you want.
+1. Select a physical screen and choose **Edit**, or press **K** and pick a number from **01–100**. The editor shows the pair side by side on desktop. On a phone, tap the number of the screen you want.
 2. Choose **Crypto**, **Stocks** or **More markets**. The latter includes forex, commodities, index CFDs, ETFs and US Treasury bond ETFs. Try USD/SGD, gold or the Singapore 30 CFD. A CFD tracks a market through a contract. Bond ETF prices are fund prices, distinct from bond yields.
 3. Pick a symbol. For a custom US stock, choose **Other US ticker** and enter a ticker such as `NYSE:IBM`. For **Other USD pair**, enter a Kraken base symbol such as `ALGO`. **+ Add ticker** splits the screen into two independent rows. You can watch up to 200 tickers.
 4. Choose **Save layout** to remember all 100 assignments together in this browser. It saves the symbols, split rows and provider choices. Save again after changing them. **Forget saved** removes the saved copy and leaves the current screens alone until you leave Horizon.
 5. Choose **Connect** for one row, or **Connect all** in the room, close-up, editor or wall to start the configured key-free rows over several seconds. This skips personal keys and samples. The enabled count tracks requested connections. Check each display for the actual quote. Changing a selection stops that row. **Disconnect all** also cancels pending starts.
-6. Press **J** or choose **Markets → Wall view** to open the same selections on the wall. In portrait this opens the first group. Choose **All 100** to see every screen together. Select a screen for a closer look. **Esc** or **Back to room** restores your walking position.
+6. Press **J** or choose **Markets → Wall view** to open the same selections on the wall. In portrait this opens the first group. Choose **All 100** to see every screen together. Select a screen to open its chart. **Esc** closes the chart. A second **Esc** or **Back to room** restores your walking position.
 
 | Source | Access and price timing | Percentage change |
 | --- | --- | --- |
@@ -108,7 +117,7 @@ npm run film
 
 For a static website, run `npm run build:web` and serve `dist/site/` over HTTP with byte ranges enabled for MP4 files. To check the live website, run `node tools/test-site.mjs`. You can pass a local server URL as its first argument.
 
-The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Run `node tools/test-live-100.mjs` to verify all 100 live pairs and chart histories on one connection. It accepts an optional site URL. Run `node tools/test-online.mjs` separately for real Kraken BTC and ETH trades and a Twelve Data demo Apple quote. It accepts a site URL as an optional argument. The offline suite uses simulated provider responses, including Massive trade messages. Run `node tools/test-room-screens.mjs` to check one-click connection, all 100 in-room close-ups, movement, resizing and visibility with simulated quotes. Run `node tools/test-leaders.mjs` for ranking accuracy, cleanup and jumps to a screen. Run `node tools/test-market-preferences.mjs` to verify saving, offline reload, removal and unavailable storage. Run `node tools/test-wall.mjs` against the offline folder or pass a served URL. It checks opt-in connections, 3D selection, mixed markets and disconnects. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
+The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Use `node tools/test-market-metrics.mjs` for indicator arithmetic and `node tools/test-market-lens.mjs` for the simulated chart, split tickers and cleanup. Run `node tools/test-live-100.mjs` to verify 100 pairs, chart histories and holograms on one connection. It accepts an optional site URL. Run `node tools/test-online.mjs` separately for real Kraken BTC and ETH trades and a Twelve Data demo Apple quote. It accepts a site URL as an optional argument. The offline suite uses simulated provider responses, including Massive trade messages. Run `node tools/test-room-screens.mjs` to check one-click connection, all 100 in-room close-ups, movement, resizing and visibility with simulated quotes. Run `node tools/test-leaders.mjs` for ranking accuracy, cleanup and jumps to a screen. Run `node tools/test-market-preferences.mjs` to verify saving, offline reload, removal and unavailable storage. Run `node tools/test-wall.mjs` against the offline folder or pass a served URL. It checks opt-in connections, 3D selection, mixed markets and disconnects. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
 
 ## Artwork, music and credits
 

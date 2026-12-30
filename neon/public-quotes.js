@@ -13,10 +13,13 @@ function widget(symbol,split){
  const config={symbol,width:'100%',height:split?101:105,colorTheme:'dark',isTransparent:false,
   utm_medium:'widget_new',utm_campaign:type}
  if(!split)config.dateRange='1D'
+ return tradingFrame(symbol,type,config,'market quote')
+}
+function tradingFrame(symbol,type,config,title){
  // Do not include local paths, query strings, keys or user input beyond the ticker.
  if(parent.location.protocol==='https:')config.utm_source=parent.location.hostname
  const frame=document.createElement('iframe')
- frame.title=symbol+' · TradingView market quote'
+ frame.title=symbol+' · TradingView '+title
  frame.referrerPolicy='strict-origin'
  frame.sandbox='allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox'
  frame.src='https://www.tradingview-widget.com/embed-widget/'+type+'/?locale=en#'+encodeURIComponent(JSON.stringify(config))
@@ -89,4 +92,15 @@ export function publicScreen(panel,canvas){
   }
  }
  return {sync,position}
+}
+
+// Only a connected public row can open provider-owned chart and analysis frames.
+export function analysisFrame(symbol,analysis){
+ const type=analysis?'technical-analysis':'advanced-chart'
+ const config={symbol,width:'100%',height:'100%',colorTheme:'dark',isTransparent:false,
+  utm_medium:'widget_new',utm_campaign:type,...(analysis?
+   {interval:'1D',showIntervalTabs:true,displayMode:'single'}:
+   {autosize:true,interval:'D',timezone:'Etc/UTC',theme:'dark',style:'1',allow_symbol_change:false,
+    hide_side_toolbar:true,hide_top_toolbar:false,save_image:false})}
+ return tradingFrame(symbol,type,config,analysis?'technical analysis':'chart')
 }

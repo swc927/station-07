@@ -1,0 +1,220 @@
+<style>
+body:has(#marketLens[open]) :is(#hud,#readControls,#wallControls,#tooltip){visibility:hidden}
+#marketLens{--aqua:#65f6ff;--muted:#a0c2d7;--rule:#77d6ff36;--ema:#ffc36e;--sma:#bc9cff;
+ --chamfer:polygon(23px 0,93% 0,calc(93% + 11px) 11px,calc(100% - 19px) 11px,100% 30px,100% calc(100% - 21px),calc(100% - 21px) 100%,63% 100%,calc(63% - 8px) calc(100% - 8px),calc(37% + 8px) calc(100% - 8px),37% 100%,20px 100%,0 calc(100% - 20px),0 23px);
+ width:min(1110px,79vw);height:min(650px,71dvh);inset:0 0 6dvh;max-height:none;max-width:none;padding:0;border:0;overflow:visible;
+ background:none;box-shadow:none;color:#f1fbff;filter:drop-shadow(0 10px 24px #010612a8) drop-shadow(0 0 9px #0abcd642)}
+#marketLens::backdrop{background:#00091870;backdrop-filter:none}
+#marketLens[open]{animation:raiseLens .32s cubic-bezier(.18,.82,.35,1)}
+@keyframes raiseLens{from{opacity:0;scale:.93 .8;translate:0 5vh}to{opacity:1;scale:1;translate:none}}
+#marketLens:before,#marketLens:after{position:absolute;inset:0;content:"";clip-path:var(--chamfer);pointer-events:none;background:linear-gradient(125deg,#b1ffff,#4472a354 33%,#4899b830 50%,#88ffff 76%,#2c587266)}
+#marketLens:after{inset:2px;background:radial-gradient(ellipse at 50% 100%,#10334985,transparent 51%),linear-gradient(115deg,#05192add,#040e20e8 57%,#071b2de0);backdrop-filter:blur(5px)}
+#marketLens .lensBody:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(96deg,transparent 30%,#369dea0f,transparent 70%),repeating-linear-gradient(transparent 0 3px,#3a9cf807 3px 4px);clip-path:var(--chamfer)}
+#marketLens .edge{position:absolute;height:31%;width:6px;top:34%;z-index:2;pointer-events:none;background:linear-gradient(transparent,#57fafa 36%,white 64%,transparent);filter:drop-shadow(0 0 5px #00d6ff);opacity:.78}
+#marketLens .edge.left{left:-2px}
+#marketLens .edge.right{right:-2px}
+#marketLens .lensBody{position:absolute;inset:4px;z-index:1;display:flex;flex-direction:column;padding:12px clamp(14px,2vw,32px) 19px;gap:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#236778 transparent}
+#marketLens :is(button,a){outline-offset:1px}
+#marketLens button{height:34px;padding:0 12px;border-radius:4px;background:#102b40;border:1px solid #6cc8ea4d;color:#d4f3ff;font:600 14px Space,sans-serif}
+#marketLens button:is(:hover,[aria-pressed=true]){background:#17405a;color:var(--aqua);border-color:#62eafd9e}
+#marketLens button:disabled{opacity:.6}
+#marketLens .lensBar,#marketLens .lensPrice,#marketLens .lensFoot,#marketLens .lensKey,#lensSlots{display:flex;align-items:center;gap:8px}
+#marketLens .lensBar{border-bottom:1px solid var(--rule);padding:7px 0 12px}
+#marketLens .lensBar :is(#lensPrev,#lensNext,#lensClose){font-size:24px;padding:0;width:34px}
+#marketLens #lensClose{margin-left:4px;background:transparent}
+#lensID{font:600 14px Space,sans-serif;color:var(--aqua);letter-spacing:.06em;text-transform:uppercase;min-width:88px;text-align:center}
+#lensID:before{content:"Screen "}
+#marketLens .lensBar .lensBrand{margin-right:auto;font:800 13px Orbitron,sans-serif;letter-spacing:.16em;color:var(--aqua);margin-left:10px}
+#marketLens .lensBrand:before{content:"";display:inline-block;height:11px;width:32px;background:repeating-linear-gradient(110deg,var(--aqua) 0 4px,transparent 4px 7px);margin-right:10px}
+#marketLens .lensPrice{gap:16px;min-width:0}
+#marketLens .identity{min-width:0;margin-right:auto}
+#marketLens h2{line-height:1.12;font-size:clamp(21px,2.2vw,36px);color:white;overflow-wrap:anywhere}
+#lensUnit{color:var(--muted);font:400 .63em Mono,monospace}
+#lensName,#lensSource,#lensTime{font:13px Space,sans-serif;color:var(--muted)}
+#lensName{margin-top:4px;line-height:1.2}
+#lensPrice{font:800 clamp(29px,3.1vw,46px)/1.18 Orbitron,sans-serif;letter-spacing:-.04em;color:#e3ffff;text-shadow:0 0 22px #35d9ff5e}
+#marketLens .lensChange{text-align:right;font:600 21px Space,sans-serif}
+#marketLens .lift{color:#57ffc4}
+#marketLens .fall{color:#ff81af}
+#marketLens .lensChange small{display:block;font:12px Mono,monospace;color:var(--muted)}
+#marketLens .lensSpace{flex:1;min-height:196px;display:grid;grid-template-columns:minmax(0,1fr) clamp(192px,19vw,262px);gap:22px}
+#marketLens .plot{display:flex;flex-direction:column;gap:9px;min-width:0}
+#marketLens .lensKey{font:12px Mono,monospace;color:#abcfdf}
+#marketLens .lensKey button{height:28px;font-size:12px;padding:0 8px}
+#marketLens .lensKey button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+#marketLens .lensKey button:before,.lensMetric b:before{content:"";display:inline-block;width:11px;height:2px;background:var(--curve)}
+#marketLens [data-curve=ema]{--curve:var(--ema)}
+#marketLens [data-curve=sma]{--curve:var(--sma)}
+#lensCount{margin-left:auto}
+#marketLens .plotBox{position:relative;flex:1;min-height:125px;overflow:hidden;isolation:isolate;background:linear-gradient(90deg,#158aa111,transparent 90%)}
+#marketLens canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
+#lensHint{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse,#07192a 12%,#06142455 80%);padding:6px;text-align:center}
+#lensHint span{max-width:32em;font:15px/1.42 Space,sans-serif;color:#bedee9}
+#marketLens #lensStart{background:#8ffaff;color:#061628;border-color:#c5ffff;height:44px;padding:0 23px;font-size:16px;box-shadow:0 0 22px #00d4ff30}
+#marketLens #lensStart:hover{background:#e1ffff}
+#lensTip{position:absolute;top:7px;padding:5px 9px;font:12px/1.4 Mono,monospace;white-space:pre;color:#fff;background:#03121ef5;border:1px solid #66f6ff88;pointer-events:none}
+#marketLens .stats{border-left:1px solid var(--rule);padding-left:22px;display:flex;flex-direction:column;justify-content:space-evenly;gap:7px}
+#marketLens .stats h3{font:600 13px Space,sans-serif;letter-spacing:.09em;color:#89eaf8;text-transform:uppercase;margin:0}
+#marketLens .lensMetric{display:flex;gap:6px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:9px;font:14px Space,sans-serif}
+#marketLens .lensMetric b{color:var(--muted);font-weight:600;white-space:nowrap}
+#marketLens .lensMetric b:before{margin:0 6px 4px 0}
+#marketLens .lensMetric span{font:15px Mono,monospace;overflow-wrap:anywhere;text-align:right}
+#marketLens .dial{position:relative;display:grid;place-items:center;align-self:center;min-height:64px;width:100%;height:40%;max-height:139px}
+#marketLens .dial svg{position:absolute;inset:0;width:100%;height:100%}
+#marketLens .dial div{text-align:center;position:relative;top:14%}
+#lensRSI{display:block;font:800 clamp(18px,1.82vw,27px) Orbitron,sans-serif}
+#marketLens .dial small{font:12px Space,sans-serif;color:var(--muted)}
+#lensTrend{font-size:14px;color:#bdd6e5;line-height:1.35}
+#marketLens .lensFoot{border-top:1px solid var(--rule);padding-top:11px;flex-wrap:wrap}
+#marketLens #lensStatus{font:600 12px Space,sans-serif;letter-spacing:.08em;color:#ffc676}
+#marketLens #lensStatus[data-mode=LIVE]{color:#59ffbd}
+#lensStatus:before{display:inline-block;content:"";width:6px;height:6px;margin:0 7px 2px 0;background:currentColor;border-radius:50%;box-shadow:0 0 9px currentColor}
+#lensTime{margin-left:auto}
+#marketLens #lensStart{white-space:normal}
+#marketLens #lensToggle{margin-left:6px;height:31px;font-size:13px}
+#lensWidgets{flex:1;min-height:280px;display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:12px}
+#lensWidgets iframe{background:#0c1524;border:1px solid var(--rule);width:100%;height:100%;min-height:280px}
+#lensLink{color:var(--aqua);text-decoration:underline;text-underline-offset:3px}
+#marketLens .rail{position:absolute;left:38%;width:24%;height:3px;bottom:6px;z-index:2;box-shadow:0 0 16px #33eaff;background:linear-gradient(90deg,#057ea6,#cbffff,#057ea6);pointer-events:none}
+#marketLens .lensPrice:has(#lensSlots:not([hidden])){flex-wrap:wrap}
+@media(max-width:1050px){
+ #marketLens{width:89vw;height:75dvh}
+ #marketLens .lensBody{gap:10px}
+ #marketLens .lensSpace{gap:14px}
+ #marketLens .stats{padding-left:14px}
+ #marketLens .lensBar .lensBrand{font-size:11px;letter-spacing:.06em;margin-left:0}
+ #marketLens .lensBrand:before{display:none}
+}
+@media(max-width:760px),(max-height:530px){
+ #marketLens{width:95vw;height:82dvh}
+ #marketLens .lensBody{padding:10px 12px 16px;gap:9px}
+ #marketLens .lensBar{padding:5px 0 8px;gap:5px}
+ #marketLens .lensBar .lensBrand{font-size:0;margin:0 auto 0 0}
+ #marketLens .lensPrice{gap:8px;flex-wrap:wrap}
+ #marketLens button{font-size:13px;padding:0 9px}
+ #marketLens .lensChange{font-size:16px}
+ #lensPrice{font-size:clamp(21px,4.9vw,29px)}
+ #marketLens #lensClose{margin:0}
+ #marketLens .lensSpace{grid-template-columns:minmax(0,1fr) 176px}
+ #marketLens .lensMetric span{font-size:13px}
+ #marketLens .lensMetric{padding-bottom:5px;font-size:12px}
+ #marketLens .stats h3,#lensTrend{font-size:12px}
+ #marketLens .lensKey{gap:4px;font-size:11px}
+ #marketLens .lensKey button{font-size:12px;padding:0 5px;gap:5px}
+ #marketLens .lensFoot{padding-top:8px;gap:6px}
+ #lensName,#lensSource,#lensTime{font-size:12px}
+ #marketLens .lensBar :is(#lensPrev,#lensNext,#lensClose){width:32px}
+ #lensID{min-width:0;font-size:13px}
+ #marketLens .lensBody:has(#lensWidgets:not([hidden])) #lensWidgets{grid-template-columns:1fr;min-height:620px}
+}
+@media(max-width:630px){
+ #marketLens .lensSpace{grid-template-columns:1fr;grid-template-rows:minmax(180px,1fr) auto;min-height:338px}
+ #marketLens .stats{display:grid;grid-template-columns:35% minmax(0,1fr);border:none;border-top:1px solid var(--rule);padding:10px 0 0;gap:7px 14px}
+ #marketLens .dial{grid-column:1;grid-row:1 / span 3;height:77px}
+ #marketLens .stats h3{grid-column:2}
+ #marketLens .lensMetric{grid-column:2}
+ #lensTrend{grid-column:1 / span 2;text-align:center}
+ #marketLens .identity{flex-basis:100%}
+ #lensSlots:not([hidden]){width:100%;padding-block:4px}
+ #marketLens #lensSlots button{overflow:hidden;text-overflow:ellipsis;max-width:49%;display:block;font-size:12px;padding-inline:6px}
+ #marketLens #lensTip{font-size:11px}
+ #marketLens .lensChange{display:flex;gap:6px;align-items:center}
+ #marketLens .lensKey button:before{display:none}
+ #marketLens .lensBar button{padding:0 6px}
+ #marketLens .lensPrice{gap:3px 10px}
+ #marketLens .lensPrice h2{display:inline}
+ #lensName{display:inline;margin-left:7px}
+ #marketLens #lensToggle{margin-left:auto}
+ #lensTime{margin:0;order:4;flex-basis:100%}
+ #marketLens .lensBar{position:sticky;top:-10px;z-index:4;background:#061726}
+ #readControls nav{gap:3px}
+ #readControls :is(#readChart,#readEdit,#leaveRead){font-size:12px;padding:0 7px}
+ #readControls #readConnect{width:92px;font-size:12px}
+}
+@media(max-width:410px){#lensID:before{content:"Nº "}}
+@media(max-width:360px){#lensID:before{content:""}#marketLens .lensBody{padding-inline:7px}#marketLens .lensKey{font-size:10px}}
+@media(max-height:530px){
+ #marketLens{height:92dvh;inset:0}
+ #marketLens .lensBody{padding-block:7px 12px;gap:5px}
+ #marketLens .lensBar{position:sticky;background:#061726;top:-7px;padding:3px 0;z-index:4}
+ #marketLens .lensSpace{min-height:184px}
+ #marketLens .stats{gap:4px}
+ #marketLens .stats h3{display:none}
+ #marketLens .lensFoot{padding-top:4px}
+ #lensPrice{font-size:21px}
+ #marketLens h2{font-size:19px}
+ #marketLens .lensChange{font-size:15px}
+}
+@media(min-width:631px) and (max-width:800px){#readControls nav{gap:3px}#readControls button{padding:0 7px;font-size:12px}#readSelect{width:23vw}}
+@media(max-width:630px) and (max-height:690px){
+ #marketLens{height:91dvh;inset:0 0 3dvh}
+ #marketLens .lensBody{gap:5px}
+ #marketLens .lensSpace{min-height:278px;gap:6px;grid-template-rows:minmax(146px,1fr) auto}
+ #marketLens .stats{gap:4px 9px;padding-top:5px}
+ #marketLens .stats h3{display:none}
+ #marketLens .dial{grid-row:1 / span 2;height:65px}
+ #marketLens .lensBar{padding:3px 0}
+ #marketLens .lensMetric{padding-bottom:3px}
+ #marketLens .lensFoot{padding-top:4px}
+ #marketLens #lensToggle{height:27px}
+}
+@media(prefers-reduced-motion:reduce){#marketLens[open]{animation:none}}
+</style>
+<dialog id="marketLens" aria-labelledby="lensSymbol" aria-describedby="lensName">
+ <div class="lensBody">
+  <div class="lensBar">
+   <button id="lensPrev" aria-label="Previous screen" title="Previous screen (←)">‹</button>
+   <span id="lensID"></span>
+   <button id="lensNext" aria-label="Next screen" title="Next screen (→)">›</button>
+   <div class="lensBrand">Market analysis</div>
+   <button id="lensEdit" title="Edit this screen (K)">Edit</button>
+   <button id="lensZoom" title="Zoom into room screen (Z)">Zoom</button>
+   <button id="lensClose" autofocus class="disc" aria-label="Close hologram" title="Close (Esc)" data-glyph="close"></button>
+  </div>
+  <div class="lensPrice">
+   <div class="identity">
+    <h2><span id="lensSymbol"></span><span id="lensUnit"></span></h2>
+    <span id="lensName"></span>
+   </div>
+   <div id="lensSlots" role="group" aria-label="Ticker on this screen" hidden><button></button><button></button></div>
+   <span id="lensPrice"></span>
+   <div class="lensChange"><span id="lensChange"></span><small id="lensPeriod"></small></div>
+  </div>
+  <div class="lensSpace">
+   <div class="plot">
+    <div class="lensKey">
+     <button data-curve="ema" aria-pressed="true" title="9-reading exponential moving average">EMA 9</button>
+     <button data-curve="sma" aria-pressed="true" title="20-reading simple moving average">SMA 20</button>
+     <span id="lensCount"></span>
+    </div>
+    <div class="plotBox">
+     <canvas id="lensPlot" role="img" aria-label="Price by observation"></canvas>
+     <div id="lensTip" hidden></div>
+     <div id="lensHint"><span id="lensMessage"></span><button id="lensStart"></button></div>
+    </div>
+   </div>
+   <div class="stats">
+    <h3>Technical analysis</h3>
+    <div class="dial">
+     <svg viewBox="0 0 190 112" aria-hidden="true" fill="none" stroke-width="8">
+      <path d="M12 95A83 83 0 0 1 178 95" stroke="#203e55"/>
+      <path d="M12 95A83 83 0 0 1 178 95" stroke="#78dffb" stroke-dasharray="1 4" stroke-width="5" transform="translate(-10 -10) scale(1.105)"/>
+      <path d="M12 95A83 83 0 0 1 178 95" stroke="#b699ff" stroke-width="3" pathLength="100" stroke-dasharray="30 70"/>
+      <path d="M12 95A83 83 0 0 1 178 95" stroke="#ffbb7a" stroke-width="3" pathLength="100" stroke-dasharray="30 70" stroke-dashoffset="-70"/>
+      <circle id="lensNeedle" cx="12" cy="95" r="6" fill="#fff" stroke="#41ffff" stroke-width="3"/>
+     </svg>
+     <div><strong id="lensRSI"></strong><small>RSI 14</small></div>
+    </div>
+    <div class="lensMetric" data-curve="ema"><b>EMA 9</b><span id="lensEMA"></span></div>
+    <div class="lensMetric" data-curve="sma"><b>SMA 20</b><span id="lensSMA"></span></div>
+    <div id="lensTrend"></div>
+   </div>
+  </div>
+  <div id="lensWidgets" hidden></div>
+  <div class="lensFoot"><span id="lensStatus"></span><span id="lensSource"></span>
+   <a id="lensLink" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" hidden>TradingView ↗</a>
+   <span id="lensTime"></span><button id="lensToggle">Disconnect</button>
+  </div>
+ </div>
+ <div class="rail"></div><i class="edge left"></i><i class="edge right"></i>
+</dialog>

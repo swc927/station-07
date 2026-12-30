@@ -18,7 +18,9 @@ try{
    errors.push('Unexpected HTTP request')
    return route.abort()
   }
-  embeds++
+  // The lens can request its own chart. Count the original monitor
+  // widgets separately so reopening one is still detected.
+  if(url.pathname==='/embed-widget/mini-symbol-overview/')embeds++
   return route.fulfill({contentType:'text/html',body:'<body>Simulated widget</body>'})
  })
  await page.routeWebSocket(/.*/,socket=>{
@@ -56,7 +58,7 @@ try{
   await find('#marketButton').waitFor()
   await layers.nth(99).waitFor({timeout:60000})
   assert.equal(await layers.count(),100)
-  assert.equal(await find('body.reading,body.watching,body.observing,#markets[open]').count(),0)
+  assert.equal(await find('body.reading,body.watching,body.observing,#markets[open],#marketLens[open]').count(),0)
  }
  await inRoom()
  for(let i=0;embeds<100&&i<30;i++)await page.waitForTimeout(100)
@@ -80,17 +82,32 @@ try{
   if(i%10)assert(ordered[i].x>ordered[i-1].x)
  }
  console.log('PASS flat ten-by-ten room layout with equal apparent widths and aligned screen edges')
- for(const {x,y,symbol} of targets){
+ async function pick({x,y,symbol}){
   const expected=String(fixtures.indexOf(symbol)+1)
   assert(x>0&&x<1440&&y>0&&y<810,'Offscreen centre for '+symbol)
   await page.mouse.click(x,y)
-  await find('#markets[open]').waitFor({timeout:4000}).catch(()=>assert.fail('Missed screen '+expected+' ('+symbol+')'))
+  const lens=find('#marketLens[open]')
+  await lens.waitFor({timeout:4000}).catch(()=>assert.fail('Missed screen '+expected+' ('+symbol+')'))
+  assert.equal(await lens.getAttribute('data-screen'),expected)
+  assert.equal((await lens.locator('#lensSymbol').textContent()).trim(),symbol)
+  return expected
+ }
+ await pick(ordered[99])
+ await click('#lensClose')
+ await inRoom()
+ for(const target of targets){
+  const expected=await pick(target)
+  // Use a real pointer on the endpoints. Activate the same edit control
+  // directly elsewhere rather than waiting out 98 entry animations.
+  if(expected==='1'||expected==='100')await click('#lensEdit')
+  else await find('#lensEdit').evaluate(button=>button.click())
+  await find('#markets[open]').waitFor({timeout:4000})
   assert.equal(await find('.screenNav [aria-pressed=true]').getAttribute('data-screen'),expected)
-  assert.equal(await find('#markets article[data-selected=true] .custom').inputValue(),symbol)
+  assert.equal(await find('#markets article[data-selected=true] .custom').inputValue(),target.symbol)
   await close()
   await inRoom()
  }
- console.log('PASS all 100 3D screen centres open their matching editor and ticker')
+ console.log('PASS all 100 room picks open the matching hologram, ticker and editor, then return to the room')
 
  // Measure the actual projected widget for the chosen instrument. Changing
  // the selector alone cannot pass if the camera still faces another screen.
@@ -100,7 +117,7 @@ try{
   const {width}=page.viewportSize()
   await room.waitForFunction(({title,width,n})=>{
    if(innerWidth!==width||!document.body.classList.contains('reading')||
-      document.querySelector('body.watching,body.observing,#markets[open]')||
+      document.querySelector('body.watching,body.observing,#markets[open],#marketLens[open]')||
       Number(document.getElementById('readSelect').value)!==n)return false
    const layer=document.querySelector('body > .quoteLayer:not([hidden]):has(iframe[title="'+title+'"])')
    if(!layer)return false

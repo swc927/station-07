@@ -1,3 +1,4 @@
+import {installLens} from './market-lens.js'
 import {installLeaders} from './market-leaders.js'
 import {catalog,coins,layout,liveLayout,number} from './market-list.js'
 import {installPreferences,validTicker} from './market-preferences.js'
@@ -41,6 +42,15 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces,beacons},
  const leaders=installLeaders(screens,view,{straighten,read,showWall,connect:connectFree,beacons})
  let editingAll=true
  let selected=0
+ const lens=installLens({screens,view,straighten,read,selectPanel,
+  edit(i,slot){editors[i].edit(screens[i][slot]);open(i)},
+  toggle(i,slot){
+   const q=screens[i][slot]
+   if(q.stop||q.queued||q.trial){
+    reset(q);editors[i].render();indicators();leaders.refresh()
+   }else if(eligible(q))editors[i].connect(false,q)
+  }
+ })
  for(let i=0;i<screens.length;i++){
   if(!panels[i]){
    const panel=document.createElement('article')
@@ -160,6 +170,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces,beacons},
    paint(map,i,rows,detailed)
    leaders.update()
    quotes.sync(slots)
+   lens.refresh(i)
    toggle.textContent=running?'Disconnect':q.trial?'Clear sample':'Connect '+(symbolOf(q)||'ticker')
    toggle.dataset.running=running
    stockFields.hidden=!stocks
@@ -326,7 +337,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces,beacons},
   preview.onclick=()=>connect(true)
   for(const input of [key,custom])input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
   panel.onfocusin=()=>selectPanel(i)
-  editors.push({keyHint,render,key,connect,position:quotes.position,refresh:()=>edit(slots[0]),
+  editors.push({keyHint,render,key,connect,edit,position:quotes.position,refresh:()=>edit(slots[0]),
    detail(value){if(detailed!==value){detailed=value;render()}}})
   edit(current)
  }
@@ -443,5 +454,10 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces,beacons},
    editor.position(camera,dialog.open?null:face,dialog.open&&!panels[i].hidden)
   })
  }
- return {open,position,read,shift,label:i=>nav[i].title}
+ function inspect(i=document.body.classList.contains('reading')&&!dialog.open?selector.selectedIndex:selected){
+  if(dialog.open)dialog.close()
+  lens.show(i)
+ }
+ $('analyseScreen').onclick=$('readChart').onclick=()=>inspect()
+ return {open,position,read,inspect,shift,label:i=>nav[i].title}
 }
