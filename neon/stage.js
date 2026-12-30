@@ -12,7 +12,7 @@ import {group,mesh,shade,ring,star,gold,beam,V,pi} from './kit.js'
 import {sites,clamp,blend} from './motion.js'
 
 export function createStage(canvas,manual=false){
- const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,alpha:!manual,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.907
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.042,750)
@@ -29,6 +29,9 @@ export function createStage(canvas,manual=false){
  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.262,.38,.86)
  const tone=new OutputPass()
  tone.material.fragmentShader=tone.material.fragmentShader.replace('#ifdef SRGB_TRANSFER',`
+ // Expose public widgets behind the canvas only on visible monitor pixels.
+ if(gl_FragColor.a<0.){gl_FragColor=vec4(0.);return;}
+ gl_FragColor.a=1.;
  vec2 pos=vUv-.5;
  gl_FragColor.rgb*=1.-dot(pos,pos)*.438;
  gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.25,.65,.10))),gl_FragColor.rgb,1.124);

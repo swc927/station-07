@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
 import {pathToFileURL} from 'node:url'
 import {launch} from './browser.mjs'
-import {home,sites,stationTarget,near,step,jump,pathTo,dist,boundary,place} from '../neon/motion.js'
-import {orbit,follow} from '../neon/camera.js'
+import {sites,stationTarget,near,step,jump,pathTo,dist,boundary,place} from '../neon/motion.js'
+import {entrance as home,orbit,follow} from '../neon/camera.js'
 import {analyserBands} from '../neon/fft.js'
 import {reel} from '../neon/reel.js'
 const check=p=>{
@@ -124,8 +124,8 @@ try{
  await p.locator('#timeline').fill('39')
  await p.locator('#world').focus()
  await shot('mission-room',500)
- for(const [id,x] of [['leftScreen',285],['rightScreen',1130]]){
-  await page.mouse.click(x,154)
+ for(const [id,x] of [['leftScreen',390],['rightScreen',1050]]){
+  await page.mouse.click(x,368)
   await p.waitForSelector('#markets[open] #'+id+'[data-selected=true]')
   await press('Escape')
  }
@@ -302,13 +302,13 @@ try{
  await press('e');await p.waitForSelector('[data-mode="1"][aria-pressed=true]')
  await shot('frequency',1430)
  await press('Home')
- await page.mouse.click(1126,348);await p.waitForSelector('#analysis[open]')
+ await page.mouse.click(1017,475);await p.waitForSelector('#analysis[open]')
  assert.match(await p.innerText('#heading'),/Acoustic/)
  await shot('spectrum',310)
  const signal=()=>p.evaluate(()=>document.querySelector('#readout canvas').toDataURL().slice(-17000))
  const a=await signal();await p.waitForTimeout(270);assert.notEqual(a,await signal())
  await press('Escape');await press('Home')
- await page.mouse.click(288,349);await p.waitForSelector('#analysis[open]')
+ await page.mouse.click(420,475);await p.waitForSelector('#analysis[open]')
  assert.match(await p.innerText('#heading'),/Radar scope/)
  await press('Escape');await press('Home')
  await click('[data-mode="2"]');await press('f');await shot('terrain',1800)

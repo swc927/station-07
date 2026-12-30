@@ -1,5 +1,7 @@
-import {clamp,blend,cos,sin,hypot,sites} from './motion.js'
-export const orbit=()=>({yaw:-.15,pitch:.097,range:4.37,first:false})
+import {clamp,blend,cos,sin,hypot,sites,home} from './motion.js'
+// The original start in motion.js also serves Relay 09 and the legacy film.
+export const entrance=()=>({...home(),x:-1.2})
+export const orbit=()=>({yaw:0,pitch:-.122,range:4.86,first:false})
 export function follow(cam,p,view){
  const {yaw,pitch,range,first}=view
  const c=cos(yaw),s=sin(yaw),ratio=cam.aspect
@@ -11,7 +13,11 @@ export function follow(cam,p,view){
  }
  // Fold the camera boom upward near walls and tall instruments.
  const margin=clamp((7.79-hypot(p.x,p.z))/2.34,0,1)
- const side=margin*clamp(ratio*.98-.57,.49,1.08)*range/4.37
+ // Widen the entrance view to fit both screen banks. Return to a shoulder
+ // camera as the operator leaves the entrance or zooms in.
+ const framing=clamp((p.z-.48)/2.7,0,1)*clamp((range-3.25)/1.61,0,1)
+ const overview=framing*framing*(3-2*framing)
+ const side=margin*blend(clamp(ratio*.98-.57,.49,1.08),1.08,overview)*range/4.37
  const bx=p.x+c*side,bz=p.z-s*side
  const along=s*bx+c*bz
  const limit=Math.max(.26,Math.sqrt(Math.max(0,8.04**2-bx*bx-bz*bz+along*along))-along)
@@ -26,10 +32,12 @@ export function follow(cam,p,view){
   rise=Math.max(rise,k*(site===sites[0]?4.6:3.21))
   reach=blend(reach,Math.min(reach,Math.max(1.08,dot-.8)),k*.75)
  }
- const anchor=1.59+p.y*.78
+ const anchor=1.59+.51*overview*Math.min(1,reach/4.7)+p.y*.78
  const dy=clamp(anchor+range*sin(pitch)+rise*.84,.42,4.39)
  cam.position.set(bx+s*reach,dy,bz+c*reach)
  cam.lookAt(bx,anchor-.28*clamp(rise,0,1),bz)
- cam.fov=clamp(49.2+Math.max(0,1.74-ratio)*26,49.2,85)
+ const walkFov=clamp(59+Math.max(0,1.74-ratio)*30,59,90)
+ const fullFov=clamp(2*Math.atan(1.076/ratio)*180/Math.PI,64.5,138)
+ cam.fov=blend(walkFov,fullFov,overview)
  cam.updateProjectionMatrix()
 }

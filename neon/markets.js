@@ -66,10 +66,14 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   clear.hidden=$('wallDisconnect').hidden=!active&&!queued&&!rows.some(q=>q.quote)
   button.dataset.active=active>0
   $('wallCount').textContent=active+' / '+rows.length+' enabled'
-  const bulk=$('wallConnect')
+  const bulk=$('wallConnect'),roomButton=$('roomConnect')
   bulk.disabled=!!queued||!rows.some(eligible)
   bulk.textContent=queued?'Connecting '+queued+'…':'Connect free feeds'
   bulk.hidden=!queued&&!rows.some(eligible)
+  roomButton.disabled=bulk.disabled
+  roomButton.textContent=bulk.textContent
+  roomButton.hidden=bulk.hidden
+  $('roomCount').textContent=$('wallCount').textContent
   editors.forEach(editor=>editor.keyHint())
  }
  function reset(q){
@@ -296,7 +300,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  function open(index=selected){
   straighten()
   selectPanel(index)
-  $('viewWall').textContent=wall.visible?'Back to wall':'View 20 screens'
+  $('viewWall').textContent=wall.visible?'Back to wall':'Wall view'
   dialog.showModal();dialog.scrollTop=0
  }
  button.onclick=()=>open()
@@ -314,7 +318,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   dialog.close()
   if(!wall.visible)showWall(true)
  }
- $('wallConnect').onclick=()=>{
+ function connectFree(){
   // Spread widget starts over time. A change or disconnect cancels its pending row.
   let delay=0
   screens.forEach((slots,i)=>slots.forEach(q=>{
@@ -328,10 +332,16 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   }))
   indicators()
  }
+ $('wallConnect').onclick=connectFree
+ $('roomConnect').onclick=()=>{
+  dialog.close()
+  if(!wall.visible&&!root.visible)$('showPanels').click()
+  connectFree()
+ }
  $('showPanels').onclick=e=>{
   root.visible=!root.visible
   e.currentTarget.setAttribute('aria-pressed',root.visible)
-  e.currentTarget.textContent=(root.visible?'Hide':'Show')+' overhead screens'
+  e.currentTarget.textContent=(root.visible?'Hide':'Show')+' room screens'
  }
  dialog.addEventListener('close',clearKeys)
  addEventListener('pagehide',disconnectAll)

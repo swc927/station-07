@@ -78,6 +78,11 @@
 #markets #viewWall{padding:0 14px;height:38px;border:1px solid #4bb1c2;background:#113c4e;border-radius:7px;color:#a9f5ff;font:600 15px Space,sans-serif}
 #markets #viewWall:hover{background:#17586b}
 #markets .disc{flex-shrink:0}
+#markets .roomFeeds{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:#b3dcec}
+#markets #roomConnect{padding:0 13px;min-height:36px;background:#8df3ff;color:#041927;font-size:14px;border-radius:6px}
+#markets #roomConnect:hover{background:#ccfcff}
+#markets #roomConnect:disabled{opacity:.75}
+@media(max-width:540px){#markets .roomFeeds{font-size:12px;gap:6px}#markets #roomConnect{font-size:13px;padding:0 8px}}
 #markets .options{flex-wrap:wrap}
 #markets .privacy{line-height:1.4}
 #markets .panels{margin-top:10px}
@@ -133,6 +138,10 @@
 @media(max-width:530px){
  .wallBar:first-child>div:last-child:has(#wallConnect:not([hidden])):has(#wallDisconnect:not([hidden])){display:grid;grid-template-columns:1fr 1fr;width:min(100%,350px)}
 }
+@media(max-width:440px){
+ #markets .kinds button{font-size:13px}
+ #markets .kinds .moreMarkets{font-size:13px;padding:0 2px;flex:1.65}
+}
 @media(max-width:405px){#markets h2{font-size:16px}#markets #viewWall{font-size:12px;padding:0 6px}.wallBar button{font-size:11px;padding:0 6px}}
 @media(max-height:460px){.wallNote{display:none}.wallBar:first-child>div:first-child{display:none}.wallBar{justify-content:center}.wallBar button{min-height:30px}}
 </style>
@@ -149,7 +158,8 @@
 <button id="marketButton" title="20 market screens (K) · Open wall (J)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets<span class="wallBadge"> · 20</span></span></button>
 <dialog id="markets" aria-labelledby="marketTitle">
-<div class="row"><h2 id="marketTitle">Market screens</h2><button id="viewWall" title="Market wall (J)">View 20 screens</button><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<div class="row"><h2 id="marketTitle">Market screens</h2><button id="viewWall" title="Market wall (J)">Wall view</button><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<div class="roomFeeds"><button id="roomConnect">Connect free feeds</button><span id="roomCount"></span></div>
 <nav class="screenNav" aria-label="Screen number"></nav>
 <div class="switchScreens" role="group" aria-label="Screen to edit">
 <button aria-controls="leftScreen">Left screen</button><button aria-controls="rightScreen">Right screen</button>
@@ -159,10 +169,10 @@
 <article id="rightScreen" aria-label="Right screen"></article>
 </div>
 <div class="options">
-<button id="showPanels" aria-pressed="true">Hide overhead screens</button>
+<button id="showPanels" aria-pressed="true">Hide room screens</button>
 <button id="endFeeds" hidden>Disconnect all</button>
 </div>
-<p class="privacy">Screens 01 and 02 also appear above the desks. Connect loads your chosen provider. US stock and ETF quotes from TradingView are delayed. Keys stay in memory for the same provider. Disconnect all or leave Horizon to clear them. For personal viewing.</p>
+<p class="privacy">Ten screens on each side of the room. Connect free feeds starts all key-free rows on Kraken and TradingView. US stock and ETF quotes from TradingView are delayed. Keys stay in memory for the same provider. Disconnect all or leave Horizon to clear them. For personal viewing.</p>
 </dialog>
 <template id="tickerControls">
 <div class="fields">

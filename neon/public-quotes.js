@@ -43,13 +43,19 @@ export function publicScreen(panel,canvas){
   for(let i=0;i<2;i++){
    const symbol=slots[i]?.publicTicker
    const id=symbol&&symbol+(split?'/split':'/full')
+   const top=28+i*70,rowHeight=split?70:112
+   if(symbol){
+    // Paint runs before every sync. Reopen only rows with provider widgets.
+    const scale=canvas.width/width
+    canvas.getContext('2d').clearRect(0,top*scale,canvas.width,rowHeight*scale)
+   }
    if(id===frames[i]?.id)continue
    frames[i]?.frame.remove()
    frames[i]=null
    if(!id)continue
    const frame=widget(symbol,split)
-   frame.style.top=(28+i*70)+'px'
-   frame.height=split?70:112
+   frame.style.top=top+'px'
+   frame.height=rowHeight
    layer.append(frame)
    frames[i]={id,frame}
   }
@@ -62,8 +68,11 @@ export function publicScreen(panel,canvas){
   if(!frames.some(Boolean))return
   if(inPanel!==showPanel){
    inPanel=showPanel
+   // Projected frames cannot take movement keys. Their links and controls
+   // become interactive again when the screen editor opens.
+   layer.inert=!inPanel
    const parent=inPanel?preview:document.body
-   const before=inPanel?null:document.getElementById('hud')
+   const before=inPanel?null:document.getElementById('world')
    // A state-preserving move keeps the existing provider connection alive in Chrome.
    if(parent.moveBefore)parent.moveBefore(layer,before)
    else parent.insertBefore(layer,before)

@@ -5,12 +5,12 @@ import {createStage} from './stage.js'
 import {createPlayer} from './audio.js'
 import {species} from './instruments.js'
 import {icons} from './icons.js'
-import {orbit,follow} from './camera.js'
-import {home,step,jump,sites,stationTarget,near,pathTo,dist,clamp,sin,cos,hypot,atan2} from './motion.js'
+import {entrance,orbit,follow} from './camera.js'
+import {step,jump,sites,stationTarget,near,pathTo,dist,clamp,sin,cos,hypot,atan2} from './motion.js'
 
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const world=$('world'),keys=new Set(),active=new Map(),axes={x:0,z:0},body=document.body
-const hero=home(),view=orbit()
+const hero=entrance(),view=orbit()
 const modal=()=>$('markets').open||$('chapters').open||$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
 const key=k=>Number(keys.has(k))
 const next=()=>new Promise(r=>requestAnimationFrame(r))
@@ -133,7 +133,7 @@ all('[data-source]').forEach(b=>b.onclick=()=>{
 })
 function perspective(){
  view.first=!view.first
- view.pitch=view.first?.025:.097
+ view.pitch=view.first?.025:orbit().pitch
  syncCamera()
  $('perspective').setAttribute('aria-pressed',view.first)
  $('perspective').title=view.first?'Third person (V)':'First person (V)'
@@ -187,7 +187,7 @@ function syncCamera(){
 function reset(){
  if(watching)showWall(false)
  if(lens)setView(false)
- straighten();Object.assign(hero,home());Object.assign(view,orbit())
+ straighten();Object.assign(hero,entrance());Object.assign(view,orbit())
  syncCamera()
  $('perspective').title='First person (V)';$('perspective').setAttribute('aria-pressed','false')
  sweep=gesture=-10;aim=null;wasScanning=false
@@ -294,7 +294,17 @@ addEventListener('keydown',e=>{
  if(['1','2','3'].includes(k))project(+k-1)
 })
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
-addEventListener('blur',stopInput)
+// An embedded quote may request focus on the first keystroke. Only reclaim
+// focus inside the active room, never after leaving the tab or opening a dialog.
+addEventListener('blur',event=>{
+ if(event.isTrusted&&!modal()&&document.querySelector('body > .quoteLayer:not([hidden]) iframe')){
+  setTimeout(()=>{
+   if(parent.document.hasFocus()&&parent.document.activeElement===frameElement&&
+      !document.hidden&&!modal()&&!document.hasFocus())world.focus({preventScroll:true})
+   if(!document.hasFocus())stopInput()
+  },0)
+ }else stopInput()
+})
 document.addEventListener('visibilitychange',()=>{stopInput();last=0})
 addEventListener('resize',()=>scene?.resize())
 function zoom(k){

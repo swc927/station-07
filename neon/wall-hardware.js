@@ -1,16 +1,13 @@
-import * as T from 'three'
-import {group,box,cyl,plane,bake,metal,glow,drawMap,pi} from './kit.js'
+import {group,box,cyl,plane,bake,metal,glow,pi} from './kit.js'
 
-// Five banks follow the rear service bays. The two bridge positions share
-// their source textures with the first two panels in the gallery.
-export function marketWall(scene,maps){
+// Five banks follow the rear service bays. Share all 20 room textures.
+export function marketWall(scene,screens){
  const wall=group(scene),shell=group(wall),wallFaces=[]
  wall.visible=false
  const steel=metal(0x566e83,.33,.64),edge=metal(0x8aaaba,.29,.74)
  const casework=metal(0x1a3041,.43,.52),rubber=metal(0x050c16,.64,.19)
  const ice=glow(0x58defb,1.56),amber=glow(0xffa354,1.53),signal=glow(0xf33868,1.41)
  const width=2.99,height=width*476/1120,radius=7.85
- while(maps.length<20)maps.push(drawMap(1120,476,()=>{}))
  for(let col=0;col<5;col++){
   const a=(2-col)*pi/8,x=Math.sin(a)*radius,z=Math.cos(a)*radius
   const bank=group(shell,x,3.3,z,pi+a)
@@ -56,8 +53,7 @@ export function marketWall(scene,maps){
    }
    // Keep each plane outside the static mesh merge. Picking and CSS
    // projection use its original size and world transform.
-   const material=new T.MeshBasicMaterial({map:maps[index],color:new T.Color(1.52,1.54,1.58)})
-   wallFaces[index]=plane(wall,material,x,3.3+y,z,width,height,0,pi+a)
+   wallFaces[index]=plane(wall,screens[index].material,x,3.3+y,z,width,height,0,pi+a)
   }
  }
  bake(shell)

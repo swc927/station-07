@@ -167,10 +167,10 @@ export function movies(parentGroup,manual){
    // The two city flights retain their own exposure under either room light.
    const film=films[current-firstFilm]
    u.subject.value=film?.subject??(current-4)
-   // Place the launch in the bay left of the projector, then centre it in Look out.
+   // Place the launch in the bay right of the projector, then centre it in Look out.
    u.mission.value=current===missionView
    u.launch.value=current===launchView||u.mission.value
-   u.azimuth.value=u.launch.value&&!outside?-.212:0
+   u.azimuth.value=u.launch.value&&!outside?.13:0
    u.heightBias.value=film?.bias??0
    u.gain.value=film?.gain??1
    u.aspect.value=current===localView?clips[0].video.videoWidth/clips[0].video.videoHeight:1.778

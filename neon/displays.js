@@ -1,43 +1,66 @@
-// The same canvases drive the overhead monitors and the close-up market controls.
+// Each room screen and its larger wall view share one ticker canvas.
 import * as T from 'three'
-import {group,metal,glow,box,cyl,wire,bake,plane,drawMap} from './kit.js'
+import {group,metal,glow,box,cyl,wire,bake,plane,drawMap,pi} from './kit.js'
 import {marketWall} from './wall-hardware.js'
+import {layout} from './market-list.js'
+
+// The market canvas marks widget openings with transparent pixels. Tag them
+// in the half-float target so depth-tested equipment still covers the iframe.
+// A negative sentinel survives the additive bloom pass and antialiased edges.
+function monitor(map){
+ const material=new T.MeshBasicMaterial({map,color:new T.Color(1.52,1.54,1.58)})
+ material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   bool widget=diffuseColor.a<.5;
+   #include <opaque_fragment>
+   if(widget)gl_FragColor.a=-4.;
+  `)
+ }
+ return material
+}
 
 export function overhead(scene){
  const root=group(scene),shell=group(root)
  const casing=metal(0x172332),steel=metal(0x537389),rim=metal(0x8399a8),rubber=metal(0x070f19,.58,.2)
- const maps=[],screens=[]
+ const maps=layout.map(()=>drawMap(1120,476,()=>{})),screens=[]
+ // Four tiers clear the original analysis desks. The outer columns extend
+ // down two more tiers on either side, leaving the central window open.
  for(const side of [-1,1]){
   const trim=glow(side<0?0xffab47:0x26dfff,1.85)
-  const support=group(shell,side*4.77,side<0?3.41:3.61,-2.02,-side*.372)
-  for(const sign of [-1,1]){
-   const x=sign*1.06
-   box(support,steel,x,1.82,-.24,.073,3.84,.106)
-   box(support,rubber,x,1.59,-.18,.024,3.26,.022)
-   box(support,casing,x,.95,-.234,.162,.88,.189,.018)
-   box(support,trim,x,.947,-.13,.021,.404,.01)
-   box(support,steel,x,0,-.14,.2,.31,.31,.032)
-   wire(support,rubber,[[x,1.44,-.23],[x+.16*sign,.93,-.36],[x+.35*sign,.49,-.32],[x,.14,-.16]],.016)
+  const columns=side<0?[[0,5,6,7],[15,13,10,11,8,9]]:[[1,2,3,4],[19,18,17,16,14,12]]
+  for(const [col,indices] of columns.entries()){
+   const width=col?2.26:2.43,height=width*476/1120,step=height+.09
+   const stand=group(shell,side*(col?7.81:4.70),0,col?-1.52:-1.22,-side*(col?1.21:.448))
+   const base=col?.61:2.65
+   for(const sign of [-1,1]){
+    const x=sign*.73
+    box(stand,steel,x,(7.65+base)/2,-.22,.082,7.65-base,.11)
+    box(stand,rubber,x,(7.65+base)/2,-.164,.032,7.65-base,.016)
+    box(stand,casing,x,7.13,-.22,.174,.56,.191,.015)
+    box(stand,trim,x,7.11,-.119,.021,.327,.01)
+    wire(stand,rubber,[[x,7.14,-.22],[x+sign*.16,6.9,-.24],[x+sign*.21,6.6,-.27],[x,6.31,-.18]],.018)
+   }
+   for(const [row,index] of indices.entries()){
+    const frame=group(stand,0,base+step*(row+.5),0)
+    box(frame,casing,0,0,-.089,width+.094,height+.084,.146,.031)
+    box(frame,steel,0,0,-.035,width+.068,height+.061,.048,.019)
+    box(frame,rubber,0,0,-.015,width+.036,height+.038,.027,.011)
+    for(const sign of [-1,1]){
+     const edge=sign*(width/2+.036)
+     box(frame,casing,edge,0,-.017,.039,.77,.072,.008)
+     box(frame,trim,edge,.048,.022,.012,.38,.006)
+     for(const y of [-.295,.295])cyl(frame,rim,edge,y,.022,.011,.009,pi/2,8)
+     box(frame,trim,sign*.87,-height/2-.023,-.009,.29,.009,.01)
+     box(frame,steel,sign*.73,0,-.178,.153,.373,.117,.012)
+     for(let i=0;i<10;i++)box(frame,rubber,sign*(.195+i*.042),.18,-.166,.017,.29,.015)
+    }
+    const face=plane(frame,monitor(maps[index]),0,0,0,width,height)
+    root.attach(face)
+    screens[index]=face
+   }
   }
-  const frame=group(support)
-  frame.rotation.x=.17
-  box(frame,casing,0,0,-.018,3.32,1.488,.118,.055)
-  box(frame,steel,0,0,.024,3.26,1.45,.069,.029)
-  box(frame,rubber,0,0,.056,3.236,1.418,.038,.019)
-  for(const sign of [-1,1]){
-   box(frame,casing,1.624*sign,0,.06,.075,.95,.061,.013)
-   box(frame,trim,1.623*sign,.05,.094,.016,.55,.007)
-   for(const y of [-.422,.422])cyl(frame,rim,1.624*sign,y,.094,.019,.01,Math.PI/2,8)
-   box(frame,trim,sign*1.19,-.718,.06,.51,.012,.012)
-   box(frame,steel,sign*.63,.08,-.095,.156,1.25,.092,.014)
-   for(let i=0;i<12;i++)box(frame,rubber,sign*(.77+i*.056),.27,-.082,.02,.44,.026)
-  }
-  const map=drawMap(1120,476,()=>{})
-  const face=plane(frame,new T.MeshBasicMaterial({map,color:new T.Color(1.52,1.54,1.58)}),0,0,.078,3.18,1.3515)
-  root.attach(face)
-  maps.push(map);screens.push(face)
  }
  bake(shell)
- const {wall,wallFaces}=marketWall(scene,maps)
+ const {wall,wallFaces}=marketWall(scene,screens)
  return {root,screens,maps,wall,wallFaces}
 }
