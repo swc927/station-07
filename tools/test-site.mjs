@@ -33,7 +33,7 @@ try{
  console.log('PASS playhead advanced after seeking')
  await click('#windowView')
  await click('#marketButton')
- assert.equal(await f.locator('#markets output[data-state=off]').count(),50)
+ assert.equal(await f.locator('#markets output[data-state=off]').count(),100)
  assert.equal(await f.inputValue('#rightScreen .provider'),'public')
  assert(await f.isHidden('#rightScreen .key'))
  assert.equal(await f.locator('.quoteLayer iframe').count(),0)

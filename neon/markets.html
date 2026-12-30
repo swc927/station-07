@@ -110,7 +110,7 @@
 .wallBar b::before{content:'';display:inline-block;height:14px;width:4px;background:#67f5ff;margin-right:10px;box-shadow:0 0 12px #26edff88}
 #wallCount,.wallNote{font:13px Mono,monospace;color:#c4e2ef}
 #wallCount{margin-left:9px}
-.wallBank::after{content:'10 per group';font-size:13px;color:#cce6f5;margin-left:5px}
+.wallBank::after{content:'20 per group';font-size:13px;color:#cce6f5;margin-left:5px}
 @media(max-width:940px){.wallBank::after{display:none}}
 .wallBank button{min-width:39px;padding:0 11px}
 .wallNote{max-width:41vw;text-align:right;font-family:Space,sans-serif}
@@ -212,19 +212,106 @@
  #markets .presets button{padding:7px 8px}
 }
 </style>
+<style>
+#leaderDock{position:fixed;top:13.8vh;left:50%;transform:translateX(-50%);width:min(24.6vw,425px);color:#e3f5ff}
+.observing #leaderDock,.noMonitors #leaderDock{display:none}
+#leaderDock nav{display:flex;justify-content:center;gap:5px}
+#leaderDock nav button,#leadersConnect{padding:0 12px;height:36px;border-radius:6px;background:#06192af5;border:1px solid #81dff366;color:#c6ecff;font-size:14px}
+#leaderDock #leadersButton{background:#103440f5;color:#a1fcff;border-color:#76e4ed99}
+#leaderDock nav button:hover,#leaderDock #leadersButton:hover,#leadersConnect:hover{background:#1e5260;color:white}
+#leaderDock svg{width:18px;height:18px}
+#leadersNow{margin:6px auto 0;max-width:345px;background:#061523ed;border-radius:6px;border:1px solid #74c1e44d;padding:2px 5px}
+.leaderRow{width:100%;justify-content:stretch;display:grid;grid-template-columns:34px minmax(32px,1fr) auto 75px;align-items:center;gap:5px;min-height:39px;padding:0 8px;border-top:1px solid #92bdca24;text-align:left;letter-spacing:0;font-size:14px}
+.leaderRow small{font:12px Mono,monospace;color:#a2bace}
+.leaderRow strong{color:#effaff;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.leaderRow span{font:13px Mono,monospace;color:#c4d7e6;text-align:right}
+.leaderRow b{text-align:right;font:14px Mono,monospace;color:#71f6c7}
+.leaderRow[data-sign=down] b{color:#ff8ca2}
+.leaderRow:hover,.leaderRow:focus-visible{background:#17516a}
+#leadersNow .leaderRow{grid-template-columns:70px 1fr auto 67px;padding:0 5px;min-height:31px;font-size:13px}
+#leadersNow .leaderRow:first-child{border-top:none}
+#leadersNow small{font:12px Space,sans-serif;color:#accad9}
+#leadersNow :is(b,span){font-size:12px}
+#leaders{width:1150px;max-width:94vw;padding:24px;border-radius:16px;background:linear-gradient(145deg,#0d2737,#04101e 75%);border-color:#5fcee35c;scrollbar-color:#35728c #071626}
+#leaders h2{font-size:29px;color:#edfcff;letter-spacing:-.5px;margin-right:auto}
+#leadersConnect{background:#84f2fc;color:#052431;font-weight:600}
+#leadersHint{margin:10px 0 15px;color:#adcede}
+#leaders .breadth{display:flex;gap:18px;font:13px Mono,monospace;color:#9ab6ca}
+#rising{color:#6bffcd}#falling{color:#ff90a5}
+#leaders .boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 12px}
+#leaders section{background:#04111fde;border:1px solid #80cde441;border-radius:8px;padding:0 5px 4px}
+#leaders h3{font-size:18px;letter-spacing:-.3px;display:flex;align-items:center;gap:9px;margin:14px 8px}
+#leaders h3 span{color:#76f3bf}#leaders section:nth-child(2) h3 span{color:#ff8ca2}#leaders section:last-child h3 span{color:#7ee9ff}
+#leaders .empty:empty::after{content:attr(data-message);display:block;padding:30px 10px;color:#98b7c9;text-align:center}
+#leaders .basis{color:#a8c3d3;font-size:13px;margin-top:10px}
+@media(max-width:1200px){
+ #leaders{padding:16px}
+ .leaderRow{padding:0 3px;grid-template-columns:30px minmax(30px,1fr) auto 63px;gap:3px;font-size:13px}
+ .leaderRow span,.leaderRow b{font-size:12px}
+ #leaderDock nav button{font-size:13px;padding:0 8px;height:34px}
+ #leadersNow .leaderRow{grid-template-columns:70px 1fr 65px}#leadersNow span{display:none}
+}
+@media(max-width:960px){
+ #leaders{width:560px}
+ #leaders .boards{grid-template-columns:1fr}
+ #leaders h2{font-size:23px}#leaders .row{gap:6px}
+ #leaderDock nav button{font-size:12px;gap:4px;height:30px}
+ #leaderDock nav svg{display:none}
+ #leadersNow .leaderRow{grid-template-columns:1fr auto}
+ #leadersNow small{display:none}
+}
+@media(max-width:760px){
+ #leaderDock{width:auto}
+ #leadersNow{display:none}
+ #wallLeaders{min-height:28px;font-size:12px}
+}
+@media(max-width:530px){
+ #leaders h2{font-size:19px}#leadersConnect{font-size:12px;padding:0 7px}
+ #leaders .breadth{font-size:12px;gap:10px}#leadersHint{font-size:13px}
+}
+@media(max-height:570px){
+ #leaderDock{top:18vh}#leaderDock nav button{height:26px;padding:0 6px;font-size:11px}
+ #leadersNow{display:none}
+}
+/* Touch layouts put the view selector and the timeline above the room. */
+@media(pointer:coarse) and (min-height:521px),(max-width:710px) and (min-height:521px){
+ #leaderDock{top:max(13.8vh,155px)}
+}
+@media(max-width:630px) and (min-height:521px){#leaderDock{top:max(13.8vh,192px)}}
+@media(pointer:fine) and (max-width:710px) and (max-height:520px){#leaderDock{top:101px}}
+@media(max-width:639px) and (max-height:520px){#leaderDock{top:139px}}
+@media(max-width:365px){#leaders{padding:10px}#leaders h2{font-size:16px}}
+#markets .screenNav button[data-screen="100"]{font-size:12px}
+</style>
+<section id="leaderDock" aria-label="Market overview">
+ <nav><button id="wallShortcut" title="All screens (J)"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M1 1h5v5H1zM8 1h5v5H8zM15 1h4v5h-4zM1 8h5v5H1zM8 8h5v5H8zM15 8h4v5h-4zM1 15h5v4H1zM8 15h5v4H8zM15 15h4v4h-4z"/></svg>All 100</button>
+ <button id="leadersButton" title="24h market leaders (L)" aria-haspopup="dialog" aria-controls="leaders"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 16l6-7 4 3 7-9m-7 0h7v7"/></svg>Top movers</button></nav>
+ <div id="leadersNow" hidden></div>
+</section>
+<dialog id="leaders" aria-labelledby="leaderTitle">
+ <div class="row"><h2 id="leaderTitle">Market leaders</h2><button id="leadersConnect">Connect all</button><button class="disc" aria-label="Close rankings" data-glyph="close"></button></div>
+ <p id="leadersHint"></p>
+ <div class="breadth"><span id="ranked"></span><span id="rising"></span><span id="falling"></span></div>
+ <div class="boards">
+  <section><h3><span>↗</span>Top gainers</h3><div id="gainers" class="empty"></div></section>
+  <section><h3><span>↘</span>Top losers</h3><div id="losers" class="empty"></div></section>
+  <section><h3><span>↕</span>Top movers</h3><div id="movers" class="empty"></div></section>
+ </div>
+ <p class="basis">Movers rank by the size of the price change in either direction. Each pair counts once. Stale quotes, samples and embedded widgets are excluded. Stock and ETF tokens have their own prices.</p>
+</dialog>
 <section id="wallControls" aria-label="Market wall">
  <div class="wallBar">
-  <div><b>MARKET WALL</b><span id="wallCount"></span></div>
+  <div><b>MARKET WALL</b><span id="wallCount"></span><button id="wallLeaders" aria-haspopup="dialog" aria-controls="leaders">Movers</button></div>
   <div><button id="wallConnect" title="Connect all selected key-free TradingView and Kraken feeds">Connect all</button><button id="wallDisconnect" hidden>Disconnect all</button><button id="wallEdit">Edit screens</button><button id="leaveWall" title="Return to the room (Esc)">Back to room</button></div>
  </div>
  <div class="wallBar">
-  <nav class="wallBank" aria-label="Focus on ten screens"><button data-bank="0">All 50</button></nav>
+  <nav class="wallBank" aria-label="Focus on twenty screens"><button data-bank="0">All 100</button></nav>
   <span class="wallNote">Select a screen to edit · TradingView quotes may be delayed</span>
  </div>
 </section>
 <div id="marketActions">
-<button id="marketButton" title="50 market screens (K) · Open wall (J)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets<span class="wallBadge"> · 50</span></span></button>
+<button id="marketButton" title="100 market screens (K) · Open wall (J)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets<span class="wallBadge"> · 100</span></span></button>
 <button id="zoomScreen" title="Zoom to a room screen (Z)" aria-label="Zoom to a room screen"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg><span>Zoom</span></button>
 <button id="connectAll" title="Start all key-free Kraken and TradingView feeds. US stocks and ETFs are delayed.">Connect all</button>
 </div>
@@ -246,7 +333,7 @@
  <button id="saveLayout">Save layout</button><span id="layoutStatus" role="status"></span>
 </div>
 <div class="presets" role="group" aria-label="Screen layouts">
- <button id="livePreset" title="50 Kraken markets, including equity and ETF tokens">Live 50</button>
+ <button id="livePreset" title="100 Kraken markets, including equity and ETF tokens">Live 100</button>
  <button id="mixedPreset" title="Stocks, crypto, forex, commodities, indices and ETFs">Mixed markets</button>
  <button id="undoPreset" hidden>Undo</button>
  <small>Switching layouts stops feeds. Save layout keeps your choices.</small>
@@ -264,7 +351,7 @@
 <button id="forgetLayout" title="Remove the saved copy and keep current settings until you leave" hidden>Forget saved</button>
 <button id="endFeeds" hidden>Disconnect all</button>
 </div>
-<p class="privacy">Live 50 uses Kraken USD pairs, including stock and ETF tokens. Tokens have their own prices. Save layout remembers your 50 screen choices in this browser. Connect all starts the key-free Kraken and TradingView feeds. US stock and ETF widgets are delayed. Keys stay in memory until you disconnect or leave Horizon. For personal viewing.</p>
+<p class="privacy">Live 100 uses Kraken USD pairs, including stock and ETF tokens. Tokens have their own prices. Save layout remembers your 100 screen choices in this browser. Connect all starts the key-free Kraken and TradingView feeds. US stock and ETF widgets are delayed. Keys stay in memory until you disconnect or leave Horizon. For personal viewing.</p>
 </dialog>
 <template id="tickerControls">
 <div class="fields">

@@ -57,7 +57,7 @@ try{
  const closed=(await room.textContent('#rightScreen output')).includes('closed')
  console.log('PASS two different BTC updates and the Twelve Data demo Apple quote. Market closed:',closed)
  await room.click('#endFeeds')
- assert.equal(await room.locator('#markets output[data-state=off]').count(),50)
+ assert.equal(await room.locator('#markets output[data-state=off]').count(),100)
  assert.equal(net.length,2)
  assert(net.every(url=>url==='https://api.twelvedata.com/quote?symbol=AAPL'))
  await room.click('#leftScreen .connect')

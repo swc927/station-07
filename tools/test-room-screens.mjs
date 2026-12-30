@@ -32,8 +32,8 @@ try{
  await click('#marketButton')
  const panels=find('#markets article')
  const symbols=await panels.evaluateAll(nodes=>nodes.map(p=>p.querySelector('.symbol').value))
- assert.equal(symbols.length,50)
- assert.equal(new Set(symbols).size,50,'Every screen needs a different default ticker')
+ assert.equal(symbols.length,100)
+ assert.equal(new Set(symbols).size,100,'Every screen needs a different default ticker')
  assert(symbols.every(s=>s&&s!=='custom'))
  // Give every face a unique fixture ticker to measure its projection.
  // Use the real controls, with no network calls and no hooks in the player.
@@ -54,14 +54,14 @@ try{
  const layers=find('body > .quoteLayer:visible:has(iframe)')
  async function inRoom(){
   await find('#marketButton').waitFor()
-  await layers.nth(49).waitFor()
-  assert.equal(await layers.count(),50)
+  await layers.nth(99).waitFor({timeout:60000})
+  assert.equal(await layers.count(),100)
   assert.equal(await find('body.reading,body.watching,body.observing,#markets[open]').count(),0)
  }
  await inRoom()
- for(let i=0;embeds<50&&i<30;i++)await page.waitForTimeout(100)
- assert.equal(embeds,50)
- console.log('PASS 50 distinct defaults and one-click Connect all in the walkable room')
+ for(let i=0;embeds<100&&i<30;i++)await page.waitForTimeout(100)
+ assert.equal(embeds,100)
+ console.log('PASS 100 distinct defaults and one-click Connect all in the walkable room')
 
  const targets=await layers.evaluateAll(nodes=>nodes.map(node=>{
   const r=node.getBoundingClientRect(),frame=node.querySelector('iframe')
@@ -69,6 +69,17 @@ try{
   return {x:r.x+r.width/2,y:r.y+r.height/2,symbol:symbol.split(':').pop(),title:frame.title}
  }))
  assert.deepEqual(new Set(targets.map(t=>t.symbol)),new Set(fixtures))
+ // Home faces must form ten level, equally scaled rows with no side skew.
+ const ordered=[...targets].sort((a,b)=>fixtures.indexOf(a.symbol)-fixtures.indexOf(b.symbol))
+ const bounds=await layers.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width))
+ assert(Math.max(...bounds)-Math.min(...bounds)<1,'Screen widths vary with viewing angle')
+ for(let i=0;i<100;i++){
+  assert(Math.abs(ordered[i].y-ordered[i-i%10].y)<1,'Tilted row')
+  assert(Math.abs(ordered[i].x-ordered[i%10].x)<1,'Slanted column')
+  if(i>=10)assert(ordered[i].y>ordered[i-10].y)
+  if(i%10)assert(ordered[i].x>ordered[i-1].x)
+ }
+ console.log('PASS flat ten-by-ten room layout with equal apparent widths and aligned screen edges')
  for(const {x,y,symbol} of targets){
   const expected=String(fixtures.indexOf(symbol)+1)
   assert(x>0&&x<1440&&y>0&&y<810,'Offscreen centre for '+symbol)
@@ -79,7 +90,7 @@ try{
   await close()
   await inRoom()
  }
- console.log('PASS all 50 3D screen centres open their matching editor and ticker')
+ console.log('PASS all 100 3D screen centres open their matching editor and ticker')
 
  // Measure the actual projected widget for the chosen instrument. Changing
  // the selector alone cannot pass if the camera still faces another screen.
@@ -107,11 +118,11 @@ try{
  }
  await find('#world').focus()
  await page.keyboard.press('ArrowLeft')
- await checkZoom(49)
+ await checkZoom(99)
  await page.keyboard.press('ArrowRight')
- await checkZoom(50)
+ await checkZoom(100)
  await click('#readEdit')
- assert.equal(await find('#markets[open] article[data-selected=true] .custom').inputValue(),fixtures[49])
+ assert.equal(await find('#markets[open] article[data-selected=true] .custom').inputValue(),fixtures[99])
  await click('.screenNav [data-screen="2"]')
  await click('#zoomSelected')
  await checkZoom(2)
@@ -132,7 +143,7 @@ try{
   const r=face?.getBoundingClientRect()
   return r&&Math.abs(r.left+r.width/2-x)<1
  },targets[0],{timeout:5000})
- console.log('PASS 50 centred zoom views, arrows, editor, Escape and mobile return')
+ console.log('PASS 100 centred zoom views, arrows, editor, Escape and mobile return')
 
  // Movement must work with widgets still loaded. Confirm that the projected
  // screens move in the opposite direction and return with the home camera.
@@ -150,13 +161,13 @@ try{
   await page.setViewportSize({width,height})
   await room.waitForFunction(w=>{
    const panels=[...document.querySelectorAll('body > .quoteLayer:not([hidden])')]
-   return innerWidth===w&&panels.length===50&&panels.every(el=>{
+   return innerWidth===w&&panels.length===100&&panels.every(el=>{
     const r=el.getBoundingClientRect()
     return r.width>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight
    })
   },width,{timeout:5000})
  }
- console.log('PASS walking, Home and 50 screens in portrait and landscape')
+ console.log('PASS walking, Home and 100 screens in portrait and landscape')
  for(const hidden of [true,false]){
   await click('#marketButton')
   await click('#showPanels')
@@ -174,20 +185,20 @@ try{
  await page.keyboard.press('j')
  await inRoom()
  await click('#marketButton')
- if(await room.evaluate(()=>!!document.body.moveBefore))assert.equal(embeds,50,'Widgets reloaded')
+ if(await room.evaluate(()=>!!document.body.moveBefore))assert.equal(embeds,100,'Widgets reloaded')
  // Reconnect one disconnected row through the original editor action.
  await click('.screenNav [data-screen="1"]')
  await click('#leftScreen .connect')
- assert.equal(await find('#markets [data-slot][data-state=public]').count(),49)
+ assert.equal(await find('#markets [data-slot][data-state=public]').count(),99)
  await click('#roomConnect')
  await inRoom()
- assert.equal(await find('#markets [data-slot][data-state=public]').count(),50)
+ assert.equal(await find('#markets [data-slot][data-state=public]').count(),100)
  await click('#marketButton')
  await click('#endFeeds')
  consent=false
  await close()
  assert.equal(await find('.quoteLayer iframe').count(),0)
- assert.equal(await find('#markets [data-slot][data-state=off]').count(),50)
+ assert.equal(await find('#markets [data-slot][data-state=off]').count(),100)
  assert.deepEqual(errors,[])
  console.log('PASS room screen toggle, Look out, wall round trip, editor reconnect and disconnect')
 }finally{await browser.close()}

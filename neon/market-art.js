@@ -6,7 +6,15 @@ export const price=value=>(value>=0.01?value>=10?money:medium:fraction).format(v
 export const percent=value=>(value>0?'+':'')+value.toFixed(2)+'%'
 export const asOf=ms=>new Date(ms).toISOString().replace('T',' · ').slice(0,21)+' UTC'
 
-export function paint(map,index,items){
+export function paint(map,index,items,detail=true){
+ const c=map.image.getContext('2d')
+ c.save()
+ c.scale(map.image.width/1120,map.image.height/476)
+ draw(map,index,items,detail)
+ c.restore()
+ map.needsUpdate=true
+}
+function draw(map,index,items,detail){
  const {name,symbol,status,quote,samples,stocks,provider,period,tint:accent,market}=items[0]
  const screen=number(index),unit=stocks||provider==='Kraken'?'USD  /  '+period:'TRADINGVIEW  /  PUBLIC'
  const c=map.image.getContext('2d'),white='#effaff'
@@ -15,7 +23,7 @@ export function paint(map,index,items){
  }
  const bar=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  const dot=(x,y,r,color)=>{c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=color;c.fill()}
- function plot(samples,accent,left,base,w,h){
+ function plot(samples,accent,left,base,w,h,stroke){
   const quote=samples.at(-1)
   const data=samples.map(q=>q.price)
   const top=Math.max(...data),low=Math.min(...data),t0=samples[0].time,dt=quote.time-t0
@@ -29,13 +37,41 @@ export function paint(map,index,items){
     y=base+h*(top>low?(top-q.price)/(top-low):.5)
     c.lineTo(x,y)
    }
-   c.lineWidth=h>150?10:8;c.lineJoin='round';c.strokeStyle=accent;c.stroke()
+   c.lineWidth=stroke||(h>150?10:8);c.lineJoin='round';c.strokeStyle=accent;c.stroke()
    c.lineTo(left+w,base+h+12);c.lineTo(left,base+h+12);c.closePath();c.fillStyle=area;c.fill()
    dot(left+w,y,16,accent+'45');dot(left+w,y,9,white)
   }
   return dt>0
  }
  const indicator=(status,tint)=>status==='LIVE'||status==='OPEN'?'#75f9bc':status==='ERROR'||status==='STALE'?'#ff8797':tint
+ // At overview size a face has room for two lines. Restore the full
+ // instrument, provider and timestamp when zoomed or in the editor.
+ if(!detail&&items.length===1&&provider==='Kraken'){
+  const fresh=status==='LIVE',up=quote?.change>=0
+  const ink=!fresh?indicator(status,accent):up?'#63ffd0':'#ff798e'
+  const gain=up?'#042c2b':'#331423'
+  bar(0,0,1120,476,!fresh?'#091b2b':'#041021')
+  if(fresh){
+   const fill=c.createLinearGradient(0,0,1120,0)
+   fill.addColorStop(0,gain);fill.addColorStop(1,'#071426')
+   c.fillStyle=fill;c.fillRect(0,0,1120,476)
+  }
+  bar(0,0,16,476,ink)
+  text(symbol,49,183,symbol.length>6?138:159,white,'left','Space',483)
+  if(quote){
+   text(fresh?percent(quote.change):status,1072,174,136,ink,'right','Space',491)
+   const value=price(quote.price)
+   text(value,48,397,151,fresh?white:'#b7cad8','left','Space',value.length>9?775:689)
+   const width=value.length>9?174:265
+   c.save()
+   if(!plot(samples,ink,1073-width,252,width,142,16))text('·',1060,365,160,ink,'right')
+   c.restore()
+  }else{
+   text(screen,1075,164,115,'#86a7be','right','Mono',295)
+   text(status==='OFFLINE'?market.toUpperCase():status,54,379,115,ink,'left','Space',975)
+  }
+  return
+ }
  if(items.length===2){
   bar(0,0,1120,476,'#071525')
   bar(0,0,1120,6,'#98c7de')

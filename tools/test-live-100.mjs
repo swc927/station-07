@@ -4,13 +4,14 @@ import {pathToFileURL} from 'node:url'
 import {liveLayout} from '../neon/market-list.js'
 import {launch} from './browser.mjs'
 
-const base=process.argv[2]?new URL(process.argv[2]):pathToFileURL('dist/Horizon-Mission/index.html')
+const player=process.argv[2]||'dist/Horizon-Mission/index.html'
+const base=/^(https?|file):/i.test(player)?new URL(player):pathToFileURL(player)
 const expected=new Set(liveLayout.map(([,symbol])=>symbol+'/USD'))
-assert.equal(expected.size,50)
+assert.equal(expected.size,100)
 const browser=await launch()
 try{
  const page=await browser.newPage({viewport:{width:1440,height:810},serviceWorkers:'block'})
- const errors=[],sockets=[],quotes=new Set(),charts=new Set()
+ const errors=[],sockets=[],quotes=new Set(),charts=new Set(),firstTimes=new Map()
  let updates=0,requests=0,consent=false
  page.on('pageerror',e=>errors.push(e.name))
  page.on('request',r=>{
@@ -25,11 +26,16 @@ try{
    if(message.success===false)errors.push('Provider rejected '+message.method)
    if(!Array.isArray(message.data))return
    for(const item of message.data){
-    if(message.channel==='ticker'&&item.last>0&&Date.parse(item.timestamp)>0){
+    if(message.channel==='ticker'&&item.last>0&&Date.parse(item.timestamp)>0&&Number.isFinite(item.change_pct)){
+     if(message.type==='update'&&quotes.has(item.symbol))updates++
      quotes.add(item.symbol)
-     if(message.type==='update')updates++
     }
-    if(message.channel==='trade'&&message.type==='snapshot'&&item.price>0)charts.add(item.symbol)
+    if(message.channel==='trade'&&message.type==='snapshot'&&item.price>0&&Date.parse(item.timestamp)>0){
+     // A line needs more than one distinct timestamp.
+     const time=Date.parse(item.timestamp)
+     if(!firstTimes.has(item.symbol))firstTimes.set(item.symbol,time)
+     else if(firstTimes.get(item.symbol)!==time)charts.add(item.symbol)
+    }
    }
   })
  })
@@ -37,20 +43,22 @@ try{
  const room=await (await page.waitForSelector('#room')).contentFrame()
  await room.waitForSelector('body[data-room=neon][data-ready]',{state:'attached',timeout:95000})
  const rows=state=>room.locator('#markets [data-slot][data-state='+state+']')
- assert.equal(await rows('off').count(),50)
+ const selections=await room.locator('#markets article .symbol').evaluateAll(nodes=>nodes.map(n=>n.value+'/USD'))
+ assert.deepEqual(selections,[...expected])
+ assert.equal(await rows('off').count(),100)
  assert.equal(sockets.length,0)
  consent=true
  await room.click('#connectAll')
- for(let i=0;i<180&&(charts.size<50||quotes.size<50||!updates);i++)await page.waitForTimeout(250)
+ for(let i=0;i<180&&(charts.size<100||quotes.size<100||!updates);i++)await page.waitForTimeout(250)
  assert.deepEqual(quotes,expected)
  assert.deepEqual(charts,expected)
  assert(updates>0,'No ticker updates after the snapshots')
- await rows('quote').nth(49).waitFor({state:'attached',timeout:5000})
+ await rows('quote').nth(99).waitFor({state:'attached',timeout:5000})
  assert.equal(sockets.length,1)
- console.log('PASS 50 distinct live USD pairs, 50 trade histories and subsequent updates over one Kraken socket')
+ console.log('PASS 100 distinct live USD pairs, 100 trade histories and subsequent updates over one Kraken socket')
  await page.waitForTimeout(900)
  await room.click('#connectAll')
- await rows('off').nth(49).waitFor({state:'attached',timeout:5000})
+ await rows('off').nth(99).waitFor({state:'attached',timeout:5000})
  for(let i=0;i<50&&!sockets[0].isClosed();i++)await page.waitForTimeout(100)
  assert(sockets[0].isClosed())
  assert(requests<=20,'Unexpected message burst')

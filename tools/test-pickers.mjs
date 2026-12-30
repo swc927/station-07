@@ -173,7 +173,7 @@ try{
 
  await room.click('#endFeeds')
  await room.waitForSelector('#endFeeds[hidden]',{state:'attached'})
- assert.equal(await room.locator('#markets output[data-state=off]').count(),50)
+ assert.equal(await room.locator('#markets output[data-state=off]').count(),100)
  for(let i=0;i<40&&kraken;i++)await page.waitForTimeout(50)
  assert.equal(pairs.size+kraken,0)
  await click(left,'.connect')

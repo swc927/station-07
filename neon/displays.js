@@ -22,44 +22,46 @@ function monitor(map){
 export function overhead(scene){
  const root=group(scene),shell=group(root)
  const casing=metal(0x172332),steel=metal(0x537389),rim=metal(0x8399a8),rubber=metal(0x070f19,.58,.2)
- const maps=layout.map(()=>drawMap(1120,476,()=>{})),screens=[]
- // Five wide displays above each desk and two ten-high columns on each wing.
- // Keep the central projector and the two instrument faces clear at Home.
- const mounts=[
-  {x:3.89,z:-1.10,angle:.43,width:2.78,height:.865,base:2.65},
-  {x:7.50,z:-2.64,angle:1.215,width:2.065,height:.658,base:.14},
-  {x:7.98,z:-.70,angle:1.31,width:1.45,height:.599,base:.21}
- ]
- const ten=start=>Array.from({length:10},(_,i)=>start+i)
+ // Two parallel five-by-ten banks face the Home camera. Their lower edges
+ // clear both instrument desks. Number left to right across the central gap.
+ const maps=layout.map(()=>drawMap(840,357,()=>{})),screens=[]
+ const dx=1.13,dy=.374,width=dx-.038,height=dy-.032
+ const cols=5,rows=10
  for(const side of [-1,1]){
-  const trim=glow(side<0?0xffab47:0x26dfff,1.85)
-  const columns=side<0?[[0,6,7,8,9],ten(10),ten(30)]:[[1,2,3,4,5],ten(20),ten(40)]
-  for(const [col,indices] of columns.entries()){
-   const {x,z,angle,width,height,base}=mounts[col],step=height+.09
-   const stand=group(shell,side*x,0,z,-side*angle)
-   const rail=width*.31
-   for(const sign of [-1,1]){
-    const x=sign*rail
-    box(stand,steel,x,(7.65+base)/2,-.22,.082,7.65-base,.11)
-    box(stand,rubber,x,(7.65+base)/2,-.164,.032,7.65-base,.016)
-    box(stand,casing,x,7.13,-.22,.174,.56,.191,.015)
-    box(stand,trim,x,7.11,-.119,.021,.327,.01)
-    wire(stand,rubber,[[x,7.14,-.22],[x+sign*.16,6.9,-.24],[x+sign*.21,6.6,-.27],[x,6.31,-.18]],.018)
+  const trim=glow(side<0?0xffab47:0x26dfff,1.75)
+  const bank=group(shell,side*(2.22+dx*cols/2),2.50,.647)
+  bank.rotation.x=.154
+  const w=dx*cols,h=dy*rows
+  // Recessed carrier, perforated metal edge and illuminated corner clamps.
+  box(bank,casing,0,h/2,-.139,w+.084,h+.096,.18,.032)
+  for(const sign of [-1,1]){
+   const y=sign<0?-.036:h+.036
+   box(bank,steel,0,y,-.071,w+.09,.058,.116,.013)
+   box(bank,trim,0,y,-.008,w-.47,.009,.009)
+   box(bank,steel,sign*(w/2+.034),h/2,-.074,.05,h,.09)
+   for(const end of [-1,1]){
+    const x=end*(w/2-.08)
+    box(bank,rubber,x,y,-.005,.24,.063,.026,.009)
+    box(bank,trim,x,y,.01,.174,.016,.009)
+    cyl(bank,rim,x+end*.10,y,.009,.01,.012,pi/2,8)
    }
-   for(const [row,index] of indices.entries()){
-    const frame=group(stand,0,base+step*(row+.5),0)
-    box(frame,casing,0,0,-.089,width+.094,height+.084,.146,.031)
-    box(frame,steel,0,0,-.035,width+.068,height+.061,.048,.019)
-    box(frame,rubber,0,0,-.015,width+.036,height+.038,.027,.011)
-    for(const sign of [-1,1]){
-     const edge=sign*(width/2+.036)
-     box(frame,casing,edge,0,-.017,.039,height*.8,.072,.008)
-     box(frame,trim,edge,.048,.022,.012,.38,.006)
-     for(const y of [-height*.36,height*.36])cyl(frame,rim,edge,y,.022,.011,.009,pi/2,8)
-     box(frame,trim,sign*rail,-height/2-.023,-.009,.29,.009,.01)
-     box(frame,steel,sign*rail,0,-.178,.153,.373,.117,.012)
-     for(let i=0;i<10;i++)box(frame,rubber,sign*(.195+i*.042),.18,-.166,.017,.29,.015)
-    }
+  }
+  for(let i=0;i<cols;i++){
+   const x=(i-2)*dx
+   for(const sign of [-1,1]){
+    const rx=x+sign*.33
+    box(bank,steel,rx,h/2+.68,-.287,.059,h+1.36,.114)
+    box(bank,rubber,rx,h+.42,-.219,.028,.89,.016)
+    box(bank,trim,rx,h+.16,-.21,.012,.23,.012)
+    box(bank,casing,rx,h+.49,-.28,.129,.3,.192,.014)
+    wire(bank,rubber,[[rx,h+.45,-.28],[rx-sign*.12,h+.38,-.29],[rx-sign*.13,h-.13,-.3]],.013)
+   }
+   for(let r=0;r<rows;r++){
+    const index=r*10+(side<0?0:5)+i
+    const frame=group(bank,x,h-(r+.5)*dy,0)
+    box(frame,steel,0,0,-.051,dx-.006,dy-.004,.074,.008)
+    box(frame,rubber,0,0,-.021,dx-.013,dy-.009,.038,.006)
+    box(frame,trim,-dx/2+.012,0,.001,.006,.05,.004)
     const face=plane(frame,monitor(maps[index]),0,0,0,width,height)
     root.attach(face)
     screens[index]=face

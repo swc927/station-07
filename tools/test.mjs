@@ -124,8 +124,8 @@ try{
  await p.locator('#timeline').fill('39')
  await p.locator('#world').focus()
  await shot('mission-room',500)
- for(const [id,x] of [['leftScreen',390],['rightScreen',1050]]){
-  await page.mouse.click(x,368)
+ for(const [id,x] of [['leftScreen',87],['rightScreen',185]]){
+  await page.mouse.click(x,106)
   await p.waitForSelector('#markets[open] #'+id+'[data-selected=true]')
   await press('Escape')
  }
@@ -325,7 +325,7 @@ try{
   await page.setViewportSize({width,height});await p.waitForTimeout(220)
   const ok=await p.evaluate(()=>{
    const visible=e=>e.getBoundingClientRect().width>0
-   const rects=[...document.querySelectorAll('header button,#mediaBar button,#vistas button,.picks button,.hotkey,.touch button,#pad,.brand')].filter(visible).map(o=>o.getBoundingClientRect())
+   const rects=[...document.querySelectorAll('header button,#leaderDock button,#mediaBar button,#vistas button,.picks button,.hotkey,.touch button,#pad,.brand')].filter(visible).map(o=>o.getBoundingClientRect())
    return rects.every((r,i)=>r.right<=innerWidth+1&&r.left>=0&&r.bottom<=innerHeight+1&&rects.slice(i+1).every(q=>q.left>=r.right||r.left>=q.right||q.top>=r.bottom||r.top>=q.bottom))
   })
   assert(ok,'controls overlap at '+width)
@@ -372,6 +372,19 @@ try{
  await phone.waitForSelector('body[data-ready]',{state:'attached',timeout:95000})
  await phone.waitForFunction(()=>document.body.dataset.footage==='playing'&&Math.round(+document.getElementById('timeline').max)===617)
  await phone.locator('#pauseFilm').tap()
+ for(const [width,height] of [[1366,768],[1024,768],[768,1024],[540,720],[320,568],[667,375],[844,390],[390,844]]){
+  await device.setViewportSize({width,height})
+  await phone.waitForFunction(w=>innerWidth===w,width)
+  const clear=await phone.evaluate(()=>{
+   const dock=document.getElementById('leaderDock').getBoundingClientRect()
+   return ['mediaBar','vistas','roomTools'].every(id=>{
+    const r=document.getElementById(id).getBoundingClientRect()
+    return !r.width||dock.top>=r.bottom||dock.bottom<=r.top||dock.left>=r.right||dock.right<=r.left
+   })
+  })
+  assert(clear,'Market shortcuts overlap touch controls at '+width+' × '+height)
+ }
+ console.log('PASS market shortcuts clear touch navigation and video controls at eight sizes')
  await phone.locator('#marketButton').tap()
  await phone.locator('#markets[open]').waitFor()
  await phone.locator('#mixedPreset').tap()

@@ -67,7 +67,7 @@ export function createStage(canvas,manual=false){
  const interior=scene.children.filter(o=>!o.isLight&&o!==hall.exterior)
  function render(t,p,bins,mode=0,scan=-1,mark=null,first=false,day=0,env=0,outside=false,reading=false){
   hall.update(t,day,env,outside)
-  bloom.strength=reading?.038:outside?.064:.177-.055*day
+  bloom.strength = markets?.wall.visible ? .012 : reading ? .023 : outside ? .064 : markets?.root.visible ? .105-.022*day : .177-.055*day
   if(outside){
    const visible=interior.filter(o=>o.visible)
    for(const o of visible)o.visible=false

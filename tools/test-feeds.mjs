@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict'
 import {setImmediate as turn} from 'node:timers/promises'
 import {startFeed} from '../neon/feeds.js'
+import {catalog,coins,layout,liveLayout} from '../neon/market-list.js'
+
+for(const preset of [layout,liveLayout]){
+ assert.equal(preset.length,100)
+ assert.equal(new Set(preset.map(([,symbol])=>symbol)).size,100)
+}
+for(const [kind,symbol] of liveLayout){
+ assert(catalog[kind].kraken)
+ if(kind==='crypto')assert(Object.hasOwn(coins,symbol))
+ else assert.equal(catalog[kind].tickers[symbol][0],symbol+'/USD')
+}
+console.log('PASS 100 distinct instruments per preset, Live pairs match the USD stream')
 const timers=new Map()
 let now=0,count=0
 Date.now=()=>now
@@ -14,7 +26,7 @@ const tick=async ms=>{
  for(;;){
   const [i,t]=[...timers].sort((a,b)=>a[1].at-b[1].at)[0]||[]
   if(!t||t.at>end)break
-  assert(++guard<60,'timer loop');now=t.at;timers.delete(i);t.fn();await turn()
+  assert(++guard<250,'timer loop');now=t.at;timers.delete(i);t.fn();await turn()
  }
  now=end;await turn()
 }
@@ -62,8 +74,8 @@ ws.onmessage({data:JSON.stringify({channel:'ticker',data:[{symbol:'DOGE/USD',las
 assert.equal(quotes.length,1);await tick(19000);ws.onmessage({data:'{"channel":"heartbeat"}'});await tick(19999);assert(!ws.closed);await tick(1);assert(ws.closed);assert.equal(status.at(-1).s,'retrying')
 await tick(5000);assert(!ws.closed);ws.onmessage({data:'{"success":false}'});assert.equal(status.at(-1).s,'error');assert(ws.closed);stop();assert.equal(timers.size,0)
 console.log('PASS Kraken subscription, timestamps, heartbeats, timeout, reconnect and rejection')
-// Connect 50 pairs in the same turn, with two independent rows per pair.
-const names=Array.from({length:50},(_,i)=>i?'ASSET'+i:'AAPLx')
+// Connect 100 pairs in the same turn, with two independent rows per pair.
+const names=Array.from({length:100},(_,i)=>i?'ASSET'+i:'AAPLx')
 function watch(name){
  const row={quotes:[],history:[],states:[]}
  row.stop=startFeed(name.endsWith('x')?'xstocks':'crypto',name,'',q=>row.quotes.push(q),
@@ -104,7 +116,7 @@ const late=watch('AAPLx')
 assert.deepEqual(late.history,rows[0].history)
 assert.deepEqual(late.quotes,rows[0].quotes)
 late.stop()
-console.log('PASS 50 pairs and 100 rows on one socket, independent routing, batched history, sorted snapshots and late joins')
+console.log('PASS 100 pairs and 200 rows on one socket, independent routing, batched history, sorted snapshots and late joins')
 
 const bad=watch('UNKNOWN'),other=watch('EUR')
 await tick(120)
@@ -136,7 +148,7 @@ visibility(true);ws.onerror();await tick(9000)
 assert(ws.closed)
 visibility(false);await tick(0);ws.onopen()
 assert.equal(ws.sent.length,1)
-assert.equal(ws.req.params.symbol.length,49)
+assert.equal(ws.req.params.symbol.length,99)
 assert(!ws.req.params.symbol.includes('ASSET1/USD'))
 for(const r of [...copies,...rows,bad])r.stop()
 assert(ws.closed)

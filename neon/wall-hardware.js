@@ -1,80 +1,106 @@
 import {group,box,cyl,plane,bake,metal,glow,pi} from './kit.js'
 
-// Each rear service bay holds two columns. Keep the original hardware units
-// and scale the casing and the individual, pickable faces together.
-const radius=7.85,level=3.3,turn=pi/16
-const sx=(2*radius*Math.tan(turn/2)-.01)/3.14,sy=.56
+// Physical dimensions in metres. The mesh and its metal surround always
+// use the same grid, including when a 20-screen section fills a wide view.
+const pitch=1.2,rise=.535,width=1.156,height=.49,level=3.68,depth=3.3,distance=7
+function slot(index,columns,rows){
+ const local=index%20
+ const groupWidth=columns===10?2:columns===5?1:columns
+ const col=columns>=5?Math.floor(index/20)*groupWidth+local%groupWidth:local%columns
+ const row=Math.floor(local/groupWidth)
+ return [(col-(columns-1)/2)*pitch,((rows-1)/2-row)*rise]
+}
 
-export function wallCamera(cam,bank){
- const angle=bank?(3-bank)*2*turn:0
- cam.position.set(0,level,bank?0:-5.5)
- cam.rotation.set(0,pi+angle,0,'YXZ')
- // Omit the forward screens and projector without clipping the end bays.
- cam.near=bank?4.4:9.25
- const controls=innerWidth<=660?208:innerHeight<=540?94:124
- const usable=Math.max(.38,1-controls/innerHeight)
- const half=bank?Math.max(.27/usable,.213/cam.aspect):Math.max(.218/usable,.69/cam.aspect)
- cam.fov=2*Math.atan(half)*180/pi
+export function wallCamera(cam,bank,{wall,wallFaces}){
+ const wide=innerWidth>innerHeight
+ const columns=bank?(wide?4:2):(wide?10:5)
+ const rows=(bank?20:100)/columns
+ const {racks,margin}=wall.userData
+ if(wall.userData.bank!==bank||wall.userData.columns!==columns){
+  wall.userData.bank=bank
+  wall.userData.columns=columns
+  for(const [count,rack] of racks)rack.visible=count===columns
+  wallFaces.forEach((face,i)=>{
+   // Park inactive planes behind the lens. Three's raycaster and the CSS
+   // widget projector still process invisible meshes in their input lists.
+   const shown=!bank||Math.floor(i/20)===bank-1
+   face.visible=shown
+   face.position.set(...slot(i,columns,rows),shown?0:distance+1)
+  })
+ }
+ const pad=Math.min(margin,innerHeight*.35)
+ const usable=(innerHeight-2*pad)/innerHeight
+ const spanX=columns*pitch+.09,spanY=rows*rise+.12
+ // Keep the camera normal to the wall. Allow minor vertical adjustment
+ // to fill common displays, without skewing the outermost prices.
+ const scaleY=Math.max(.91,Math.min(1.14,spanX*usable/(spanY*cam.aspect)))
+ const size=columns===5?.5:1
+ wall.scale.set(size,size*scaleY,size)
+ const span=size*Math.max(spanY*scaleY/usable,spanX/(cam.aspect*.986))
+ cam.position.set(0,level,depth-distance)
+ cam.rotation.set(0,pi,0,'YXZ')
+ cam.near=distance-.12
+ cam.fov=2*Math.atan(span/(2*distance))*180/pi
  cam.updateProjectionMatrix()
 }
 
 export function marketWall(scene,screens){
- const wall=group(scene),shell=group(wall),wallFaces=[]
+ const wall=group(scene,0,level,depth,pi)
  wall.visible=false
- const steel=metal(0x566e83,.33,.64),edge=metal(0x8aaaba,.29,.74)
- const casework=metal(0x1a3041,.43,.52),rubber=metal(0x050c16,.64,.19)
- const ice=glow(0x58defb,1.56),amber=glow(0xffa354,1.53),signal=glow(0xf33868,1.41)
- const width=2.99,height=width*476/1120
- for(let col=0;col<10;col++){
-  const a=(4.5-col)*turn,x=Math.sin(a)*radius,z=Math.cos(a)*radius
-  const bank=group(shell,x,level,z,pi+a)
-  bank.scale.set(sx,sy,sx)
-  // Recessed carrier, twin suspension posts and stainless end clamps.
-  box(bank,rubber,0,0,-.137,3.14,7.09,.104)
-  for(const side of [-1,1]){
-   const post=side*1.16
-   box(bank,casework,post,.52/sy,-.224,.19,7.64/sy,.095)
-   box(bank,steel,post,.52/sy,-.168,.093,7.64/sy,.031)
-   box(bank,rubber,post,.52/sy,-.146,.037,7.64/sy,.014)
-   box(bank,edge,side*1.549,0,-.057,.017,7.03,.051)
-   for(const sign of [-1,1]){
-    const y=sign*3.57
-    box(bank,casework,post,y,-.114,.325,.384,.165,.028)
-    box(bank,steel,post,y,-.027,.257,.256,.04,.016)
-    box(bank,rubber,post,y,.001,.138,.186,.033)
-    box(bank,sign>0?ice:signal,post,y,.021,.034,.118,.008)
-    for(let i=0;i<6;i++){
-     const slot=box(bank,steel,side*(.66+i*.041),y,-.014,.021,.087,.043)
-     slot.rotation.z=-side*.43
-    }
-   }
-  }
+ const racks=new Map()
+ wall.userData={racks,margin:68}
+ // A wrapping toolbar, a phone notch or a disconnect button can change
+ // the available height without a window resize.
+ const bars=[...document.querySelectorAll('#wallControls > .wallBar')]
+ const observer=new ResizeObserver(()=>{
+  if(!wall.visible)return
+  const [top,bottom]=bars.map(bar=>bar.getBoundingClientRect())
+  wall.userData.margin=Math.max(top.bottom,innerHeight-bottom.top)+9
+ })
+ bars.forEach(bar=>observer.observe(bar))
+ const steel=metal(0x526e86,.31,.65),edge=metal(0x9ab0c2,.33,.73)
+ const casing=metal(0x1b334c,.45,.53),rubber=metal(0x050d18,.61,.17)
+ const ice=glow(0x5be9fe,1.8),amber=glow(0xffac59,1.45)
+ // Four carrier sizes share just one set of 100 faces, textures and hit targets.
+ for(const columns of [10,5,4,2]){
+  const rows=(columns>=5?100:20)/columns
+  const rack=group(wall),w=columns*pitch,h=rows*rise
+  racks.set(columns,rack)
+  box(rack,rubber,0,0,-.078,w+.088,h+.114,.094,.032)
   for(const sign of [-1,1]){
-   const y=sign*3.568
-   box(bank,steel,0,y,-.075,3.075,.148,.06,.015)
-   box(bank,rubber,0,y,-.038,1.955,.108,.018)
-   box(bank,sign>0?ice:amber,0,y,-.018,1.106,.023,.013)
+   const x=sign*(w/2+.022),y=sign*(h/2+.027)
+   box(rack,steel,0,y,-.037,w+.072,.049,.058,.01)
+   box(rack,casing,0,y,-.007,w-.027,.03,.008)
+   box(rack,steel,x,0,-.037,.052,h,.064,.011)
+   box(rack,sign<0?amber:ice,x,0,-.003,.009,h-.08,.009)
   }
-  for(let row=0;row<5;row++){
-   // Number pairs left to right, top to bottom within each ten-screen bay.
-   const index=Math.floor(col/2)*10+row*2+col%2,y=(2-row)*1.4
-   box(bank,casework,0,y,-.084,3.096,1.378,.115,.037)
-   box(bank,steel,0,y,-.034,3.077,1.35,.041,.017)
-   box(bank,rubber,0,y,-.015,3.04,1.317,.024,.011)
-   for(const side of [-1,1]){
-    box(bank,edge,side*1.533,y,-.008,.032,.737,.026)
-    box(bank,rubber,side*1.533,y,.007,.035,.519,.012)
-    box(bank,side===(col%2?1:-1)?amber:ice,side*1.533,y,.016,.012,.37,.006)
-    for(const end of [-1,1]){
-     cyl(bank,edge,side*1.527,y+end*.519,.002,.015,.015,pi/2,6)
-     box(bank,casework,side*1.24,y+end*.678,-.014,.433,.038,.021)
+  for(let col=0;col<columns;col++){
+   const x=(col-(columns-1)/2)*pitch
+   const light=col%2?ice:amber
+   for(const sign of [-1,1]){
+    const y=sign*(h/2+.027)
+    box(rack,steel,x,y,-.187,.083,1.64,.092)
+    box(rack,rubber,x,y,-.133,.036,1.63,.019)
+    box(rack,light,x,y,-.002,.36,.008,.008)
+    for(const side of [-1,1]){
+     box(rack,edge,x+side*.39,y,-.008,.114,.029,.021)
+     cyl(rack,rubber,x+side*.39,y,.004,.008,.006,pi/2,8)
     }
    }
-   // Keep each plane outside the static mesh merge. Picking and CSS
-   // projection use its original size and world transform.
-   wallFaces[index]=plane(wall,screens[index].material,x,level+y*sy,z,width*sx,height*sy,0,pi+a)
   }
+  for(let i=0;i<columns*rows;i++){
+   const [x,y]=slot(i,columns,rows)
+   box(rack,steel,x,y,-.03,pitch-.006,rise-.006,.049)
+   box(rack,rubber,x,y,-.01,width+.026,height+.026,.017)
+   for(const side of [-1,1]){
+    const post=x+side*(width/2+.014)
+    box(rack,casing,post,y,-.005,.011,.294,.011)
+    box(rack,i%2?ice:amber,post,y,.001,.006,.102,.003)
+   }
+  }
+  bake(rack)
+  rack.visible=columns===10
  }
- bake(shell)
+ const wallFaces=screens.map((screen,i)=>plane(wall,screen.material,...slot(i,10,10),0,width,height))
  return {wall,wallFaces}
 }

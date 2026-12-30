@@ -12,7 +12,7 @@ import {step,jump,sites,stationTarget,near,pathTo,dist,clamp,sin,cos,hypot,atan2
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const world=$('world'),keys=new Set(),active=new Map(),axes={x:0,z:0},body=document.body
 const hero=entrance(),view=orbit()
-const modal=()=>$('markets').open||$('chapters').open||$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
+const modal=()=>$('leaders').open||$('markets').open||$('chapters').open||$('viewList').open||$('sources').open||$('guide').open||$('analysis').open
 const key=k=>Number(keys.has(k))
 const next=()=>new Promise(r=>requestAnimationFrame(r))
 let scene,marketScreens,t=0,last=0,mode=0,path=[],arrival=-1,focus=-1,sweep=-10,gesture=-10,aim=null,timer
@@ -149,19 +149,19 @@ for(let i=1;i<=5;i++){
  const button=document.createElement('button')
  button.textContent=i
  button.dataset.bank=i
- button.title='Screens '+((i-1)*10+1)+'–'+(i*10)
+ button.title='Screens '+((i-1)*20+1)+'–'+(i*20)
  button.setAttribute('aria-label',button.title)
  document.querySelector('.wallBank').append(button)
 }
 all('[data-bank]').forEach(b=>b.onclick=()=>setBank(Number(b.dataset.bank)))
-function showWall(value){
+function showWall(value,initial){
  if(!scene)return
  if(reading>=0)readScreen(-1)
  straighten()
  watching=scene.markets.wall.visible=value
  body.classList.toggle('watching',value)
  world.style.cursor=''
- setBank(value&&innerWidth<innerHeight?1:0)
+ setBank(initial??(value&&innerWidth<innerHeight?1:0))
  world.focus({preventScroll:true})
 }
 let readBarHeight=0
@@ -197,7 +197,7 @@ function syncCamera(){
   cam.fov=2*Math.atan(span/(2*distance))*180/Math.PI
   cam.updateProjectionMatrix()
  }else if(watching){
-  wallCamera(cam,bank)
+  wallCamera(cam,bank,scene.markets)
  }else if(lens){
   const {yaw,pitch,fov}=lens
   cam.position.set(0,1.8,-7.1)
@@ -272,6 +272,7 @@ addEventListener('keydown',e=>{
  if($('markets').open)return
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
+ if(k==='l'&&!e.repeat){$('leadersButton').click();return}
  if(k==='z'&&!e.repeat){
   if(reading>=0)readScreen(-1)
   else marketScreens.read()

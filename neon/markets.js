@@ -1,3 +1,4 @@
+import {installLeaders} from './market-leaders.js'
 import {catalog,coins,layout,liveLayout,number} from './market-list.js'
 import {installPreferences,validTicker} from './market-preferences.js'
 import {startFeed} from './feeds.js'
@@ -37,6 +38,8 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  const screens=liveLayout.map(([kind,symbol])=>[fresh(kind,symbol)])
  const updatePreferences=installPreferences(screens,choices,fresh,$)
  const editors=[],nav=[]
+ const leaders=installLeaders(screens,view,{straighten,read,showWall,connect:connectFree})
+ let editingAll=true
  let selected=0
  for(let i=0;i<screens.length;i++){
   if(!panels[i]){
@@ -68,6 +71,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  // Only an active connection can lend its credential to another ticker on the same provider.
  const activeKey=q=>screens.flat().find(t=>t.stop&&t.key&&source(t)===source(q))?.key
  function indicators(){
+  if(editingAll)return
   updatePreferences()
   const matches=preset=>screens.every(([first,second],i)=>!second&&first.kind===preset[i][0]&&first.symbol===preset[i][1]&&first.provider==='public')
   $('mixedPreset').setAttribute('aria-pressed',matches(layout))
@@ -88,11 +92,14 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
     'Start all key-free Kraken and TradingView feeds. US stocks and ETFs are delayed.'
   }
   bulk.hidden=!queued&&!rows.some(eligible)
+  $('leadersConnect').hidden=bulk.hidden
+  $('leadersConnect').textContent=bulk.textContent
+  $('leadersConnect').disabled=bulk.disabled
   roomButton.disabled=bulk.disabled
   roomButton.textContent=bulk.textContent
   roomButton.hidden=bulk.hidden
   $('roomCount').textContent=$('wallCount').textContent
-  editors.forEach(editor=>editor.keyHint())
+  editors.forEach(editor=>{if(!editor.key.hidden)editor.keyHint()})
  }
  function reset(q){
   clearTimeout(q.queued);q.queued=null
@@ -133,7 +140,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   for(const [kind,market] of Object.entries(catalog)){
    if(market.tickers)more.add(new Option(market.label,kind))
   }
-  let current=slots[0]
+  let current=slots[0],detailed=false
   function keyHint(){
    key.placeholder=activeKey(current)?'Use connected key':'Personal API key'
   }
@@ -150,7 +157,8 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
     tab.title=label+' · '+rows[n].status
    }
    summary(i)
-   paint(map,i,rows)
+   paint(map,i,rows,detailed)
+   leaders.update()
    quotes.sync(slots)
    toggle.textContent=running?'Disconnect':q.trial?'Clear sample':'Connect '+(symbolOf(q)||'ticker')
    toggle.dataset.running=running
@@ -171,7 +179,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
    const note=['xstocks','xfunds'].includes(q.kind)?'Token price. Shares and ETFs trade separately. ':''
    const description=q.quote?' '+info.symbol+'  '+price(q.quote.price)+'  '+percent(q.quote.change)+'  ·  '+asOf(q.quote.time):''
    output.dataset.state=q.status
-   output.textContent=(info.status==='STALE'?'Stale quote. ':detail)+description
+   output.textContent=note+(info.status==='STALE'?'Stale quote. ':detail)+description
    output.setAttribute('aria-label',info.status+' '+output.textContent)
    key.setAttribute('aria-label',providerName+' API key')
   }
@@ -301,7 +309,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   more.onchange=()=>choose(more.value)
   tabs.forEach((b,n)=>b.onclick=()=>edit(slots[n]))
   add.onclick=()=>{
-   const second=current.kind==='crypto'?fresh('stocks','AAPL'):fresh('crypto','BTC')
+   const second=source(current)==='kraken'?fresh('stocks','AAPL'):fresh('crypto','BTC')
    slots.push(second);edit(second);tabs[1].focus()
   }
   remove.onclick=()=>{reset(slots.pop());edit(slots[0]);tabs[0].focus()}
@@ -318,9 +326,12 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   preview.onclick=()=>connect(true)
   for(const input of [key,custom])input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
   panel.onfocusin=()=>selectPanel(i)
-  editors.push({keyHint,render,key,connect,position:quotes.position,refresh:()=>edit(slots[0])})
+  editors.push({keyHint,render,key,connect,position:quotes.position,refresh:()=>edit(slots[0]),
+   detail(value){if(detailed!==value){detailed=value;render()}}})
   edit(current)
  }
+ editingAll=false
+ indicators()
  selectPanel(0)
  function open(index=selected){
   straighten()
@@ -334,6 +345,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
   screens.flat().forEach(reset)
   clearKeys()
   editors.forEach(e=>e.render())
+  leaders.refresh()
   indicators()
  }
  clear.onclick=$('wallDisconnect').onclick=disconnectAll
@@ -349,7 +361,11 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  function apply(rows){
   screens.flat().forEach(reset)
   rows.forEach((list,i)=>screens[i].splice(0,screens[i].length,...list))
+  editingAll=true
   editors.forEach(editor=>editor.refresh())
+  editingAll=false
+  indicators()
+  leaders.refresh()
   selectPanel(selected)
   $('undoPreset').hidden=!previous
  }
@@ -411,13 +427,17 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  $('showPanels').onclick=e=>{
   if(root.visible)readScreen(-1)
   root.visible=!root.visible
+  document.body.classList.toggle('noMonitors',!root.visible)
   e.currentTarget.setAttribute('aria-pressed',root.visible)
   e.currentTarget.textContent=(root.visible?'Hide':'Show')+' room screens'
  }
  dialog.addEventListener('close',clearKeys)
  addEventListener('pagehide',disconnectAll)
  function position(camera,outside){
+  const reading=document.body.classList.contains('reading')?selector.selectedIndex:-1
+  const editing=dialog.open
   editors.forEach((editor,i)=>{
+   editor.detail(editing?!panels[i].hidden:reading===i)
    const face=wall.visible?wallFaces[i]:root.visible&&!outside?faces[i]:null
    // Keep other banks in place, especially on browsers that reload moved frames.
    editor.position(camera,dialog.open?null:face,dialog.open&&!panels[i].hidden)

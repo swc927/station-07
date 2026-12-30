@@ -54,10 +54,10 @@ try{
  await find('#leftScreen .custom').fill('bad ticker!')
  assert(await find('#saveLayout').isDisabled())
  assert.deepEqual(await stored(),expected)
- console.log('PASS explicit save of 50 screen choices, split tickers and providers, no secrets or feed state')
+ console.log('PASS explicit save of 100 screen choices, split tickers and providers, no secrets or feed state')
 
  await load()
- assert.equal(await find('#markets [data-slot][data-state=off]').count(),51)
+ assert.equal(await find('#markets [data-slot][data-state=off]').count(),101)
  assert.equal(await find('#leftScreen .custom').inputValue(),'ALGO')
  await click('#leftScreen [data-slot="1"]')
  assert.equal(await find('#leftScreen .custom').inputValue(),'NYSE:IBM')
@@ -79,14 +79,32 @@ try{
  legacy[19][0].symbol='SPY'
  await room.evaluate(([key,value])=>localStorage.setItem(key,JSON.stringify(value)),[storageKey,legacy])
  await load()
- assert.equal(await find('#markets [data-slot][data-state=off]').count(),51)
+ assert.equal(await find('#markets [data-slot][data-state=off]').count(),101)
  assert.equal(await find('#screen20 .symbol').inputValue(),'SPY')
  assert.equal(await find('#screen50 .symbol').inputValue(),layout[49][1])
+ assert.equal(await find('#screen100 .symbol').inputValue(),layout[99][1])
  assert.deepEqual(await stored(),legacy)
  await click('#saveLayout')
  assert.deepEqual((await stored()).slice(0,20),legacy)
- assert.equal((await stored()).length,50)
- console.log('PASS legacy 20-screen layout retained, extended to 50 and saved only on request')
+ assert.equal((await stored()).length,100)
+ console.log('PASS legacy 20-screen layout retained, extended to 100 and saved only on request')
+
+ // A visitor may already have typed an asset that became a new preset.
+ const recent=liveLayout.slice(0,50).map(([kind,symbol])=>[{kind,symbol,provider:'public'}])
+ const nextCoin=liveLayout.slice(50).find(([kind])=>kind==='crypto')[1]
+ recent[49].push({kind:'crypto',symbol:'custom',typed:nextCoin,provider:'public'})
+ await room.evaluate(([key,value])=>localStorage.setItem(key,JSON.stringify(value)),[storageKey,recent])
+ await load()
+ assert.equal(await find('#markets [data-slot][data-state=off]').count(),101)
+ assert.equal(await find('#screen50 .symbol').inputValue(),recent[49][0].symbol)
+ assert.equal(await find('#screen51 .symbol').inputValue(),liveLayout[50][1])
+ assert.deepEqual(await stored(),recent)
+ await click('#saveLayout')
+ const extended=await stored()
+ assert.equal(extended.length,100)
+ assert.deepEqual(extended.slice(0,50),recent)
+ assert.equal(new Set(extended.flat().map(q=>q.typed||q.symbol)).size,101)
+ console.log('PASS legacy 50-screen layout retained, new assignments avoid existing custom tickers')
 
  expected[19][0].kind='unknown'
  await room.evaluate(([key,value])=>localStorage.setItem(key,JSON.stringify(value)),[storageKey,expected])

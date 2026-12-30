@@ -31,10 +31,11 @@ try{
   socket.onClose(()=>{clearInterval(heartbeat);sockets.delete(socket)})
   socket.onMessage(message=>{
    const {method,params}=JSON.parse(message)
-   if(method!=='subscribe'||params.channel!=='ticker')return
-   for(const symbol of params.symbol)socket.send(JSON.stringify({
-    channel:'ticker',data:[{symbol,last:130,change_pct:1.25,timestamp:new Date().toISOString()}]
-   }))
+   if(method!=='subscribe')return
+   const {channel,symbol}=params
+   const timestamp=new Date(Date.now()-(channel==='trade'?500:0)).toISOString()
+   socket.send(JSON.stringify({channel,type:'snapshot',data:symbol.map((symbol,i)=>channel==='ticker'?
+    {symbol,last:130+i,change_pct:1.25,timestamp}:{symbol,price:125+i,timestamp})}))
   })
  })
  await page.goto(base.href,{waitUntil:'commit'})
@@ -44,7 +45,7 @@ try{
  await click('#marketButton')
  await click('#mixedPreset')
  const nav='.screenNav button[data-screen]'
- assert.equal(await find(nav).count(),50)
+ assert.equal(await find(nav).count(),100)
  const selectScreen=n=>click(nav+'[data-screen="'+n+'"]')
  const choose=async(n,kind)=>{
   await selectScreen(n)
@@ -67,13 +68,17 @@ try{
  await find('#screen20 .symbol').selectOption('ETH')
  await click('#screen20 [data-slot="0"]')
  assert.equal(await find('#screen20 .symbol').inputValue(),pair)
- // Give every screen one projected widget to measure, even on crypto screens.
- for(let n=1;n<=50;n++){
-  if(n===19||n===20)continue
-  await selectScreen(n)
-  await click('#markets article[data-selected=true] .addTicker')
- }
- assert.equal(await find('#markets [data-slot]:not([hidden])').count(),100)
+ // Exercise all 200 rows. Give each group corner widgets to measure the
+ // physical rack without running 100 separate browser frames at once.
+ await find('#markets article').evaluateAll(panels=>panels.forEach((panel,i)=>{
+  if(i===18||i===19)return
+  panel.querySelector('.addTicker').click()
+  if(i>=20){
+   const corner=[0,1,3,16,18,19].includes(i%20)
+   panel.querySelector(corner?'[data-kind=stocks]':'[data-kind=crypto]').click()
+  }
+ }))
+ assert.equal(await find('#markets [data-slot]:not([hidden])').count(),200)
  // Keep editor order for later measurements. Opening an editor moves the layer.
  const ordered=await room.evaluateHandle(()=>[...document.querySelectorAll('#markets article .quoteLayer')])
  await click('#viewWall')
@@ -81,20 +86,20 @@ try{
  assert.equal(await find('.quoteLayer iframe').count(),0)
  assert.deepEqual(errors,[])
  assert.equal(sockets.size+embeds,0)
- console.log('PASS 50 screens, independent commodity, fund, forex and crypto choices, no contact before Connect')
+ console.log('PASS 100 screens, independent commodity, fund, forex and crypto choices, no contact before Connect')
 
  consent=true
  await click('#wallConnect')
  await room.waitForFunction(()=>{
   const panels=[...document.querySelectorAll('#markets article')]
-  return panels.length===50&&panels.every(p=>p.querySelector('[data-slot][data-state=public],[data-slot][data-state=quote]'))&&
-   document.querySelectorAll('#markets [data-slot][data-state=quote],#markets [data-slot][data-state=public]').length===99
+  return panels.length===100&&panels.every(p=>p.querySelector('[data-slot][data-state=public],[data-slot][data-state=quote]'))&&
+   document.querySelectorAll('#markets [data-slot][data-state=quote],#markets [data-slot][data-state=public]').length===199
  },null,{timeout:50000})
  await find('#screen19 [data-slot="1"][data-state=off]').waitFor({state:'attached'})
  await find('#screen20 [data-slot="0"][data-state=public]').waitFor({state:'attached'})
  await find('#screen20 [data-slot="1"][data-state=quote]').waitFor({state:'attached'})
  const widgets=await find('#markets [data-slot][data-state=public]').count()
- assert.equal(widgets,50)
+ assert.equal(widgets,44)
  assert.equal(sockets.size,1)
  const layers=find('body > .quoteLayer iframe:visible')
  await layers.nth(widgets-1).waitFor()
@@ -102,48 +107,68 @@ try{
  assert(embeds>=widgets)
  assert.deepEqual(errors,[])
  if(process.env.WALL_SHOT==='1')await page.screenshot({path:'dist/market-wall-fixture.jpg',quality:94})
- console.log('PASS 99 simulated feeds on 50 wall screens, one shared Kraken socket and one private row skipped')
+ console.log('PASS 199 simulated feeds on 100 wall screens, one shared Kraken socket and one private row skipped')
 
- // Every column contains five faces. Check the actual meshes using the
- // projected widget geometry, including the two outermost columns.
- const panes=find('body > .quoteLayer:visible:has(iframe)')
- const points=await panes.evaluateAll(nodes=>nodes.map(node=>{
-  const r=node.getBoundingClientRect()
-  return {x:r.left+r.width/2,y:r.top+r.height/2,title:node.querySelector('iframe').title}
- }).sort((a,b)=>a.x-b.x))
- assert.equal(points.length,50)
- for(let col=0;col<10;col++){
-  const column=points.slice(col*5,col*5+5).sort((a,b)=>a.y-b.y)
-  for(const [row,{x,y,title}] of column.entries()){
-   const n=Math.floor(col/2)*10+row*2+col%2+1
-   await page.mouse.click(x,y)
-   await find('#markets[open]').waitFor({timeout:4000}).catch(()=>assert.fail('Missed wall screen '+n))
-   assert.equal(await find('.screenNav [aria-pressed=true]').getAttribute('data-screen'),String(n))
-   const frame=find('#markets article[data-selected=true] iframe')
-   await frame.waitFor()
-   assert.equal(await frame.getAttribute('title'),title)
-   await click('#markets .disc')
-   await panes.nth(49).waitFor()
+ // All projected faces must be parallel, aligned and equally sized. The
+ // actual centres of the four corner widgets define the pick grid.
+ async function grid(bank,columns,rows){
+  const first=bank?(bank-1)*20:0,last=first+columns*rows-1
+  await room.waitForFunction(({ordered,first,last})=>{
+   const a=ordered[first],b=ordered[last]
+   if(a.hidden||b.hidden||!a.querySelector('iframe')||!b.querySelector('iframe'))return false
+   const r=a.getBoundingClientRect(),s=b.getBoundingClientRect()
+   return Math.abs(r.left+s.right-innerWidth)<2&&Math.abs(r.top+s.bottom-innerHeight)<2
+    &&r.top>document.querySelector('.wallBar').getBoundingClientRect().bottom
+    &&s.bottom<document.querySelector('.wallBar:last-child').getBoundingClientRect().top
+  },{ordered,first,last},{timeout:7500})
+  const rects=await room.evaluate(ordered=>ordered.map(el=>{
+   if(el.hidden||!el.querySelector('iframe'))return null
+   const {x,y,width,height}=el.getBoundingClientRect()
+   return {x:x+width/2,y:y+height/2,width,height}
+  }),ordered)
+  const a=rects[first],b=rects[last]
+  const dx=(b.x-a.x)/(columns-1),dy=(b.y-a.y)/(rows-1)
+  assert(dx>a.width&&dy>a.height)
+  assert(a.x>=a.width/2&&a.y>=a.height/2)
+  const points=[]
+  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+   const i=bank?first+row*columns+col:columns===5?col*20+row:Math.floor(col/2)*20+row*2+col%2
+   const x=a.x+dx*col,y=a.y+dy*row,r=rects[i]
+   if(r){
+    assert(Math.abs(r.width-a.width)<1&&Math.abs(r.height-a.height)<1,'Oblique screen '+(i+1))
+    assert(Math.abs(r.x-x)<1&&Math.abs(r.y-y)<1,'Misaligned screen '+(i+1))
+   }
+   points.push({x,y,n:i+1})
   }
+  return points
  }
- console.log('PASS all 50 wall centres open the matching screen and ticker')
+ async function pick({x,y,n}){
+  await page.mouse.click(x,y)
+  await find('#markets[open]').waitFor({timeout:4000}).catch(()=>assert.fail('Missed wall screen '+n))
+  assert.equal(await find('.screenNav [aria-pressed=true]').getAttribute('data-screen'),String(n))
+  await click('#markets .disc')
+ }
+ const all=await grid(0,10,10)
+ for(const point of all)await pick(point)
+ console.log('PASS all 100 head-on wall centres open the matching editor')
 
- // A focused group must centre its ten screens in portrait as well as landscape.
+ // A focused group must fit between the toolbars in both orientations.
  for(const [width,height] of [[390,844],[844,390],[1440,900]]){
   await page.setViewportSize({width,height})
+  await room.waitForFunction(w=>innerWidth===w,width)
+  await click('[data-bank="0"]')
+  if(width<height){
+   const portrait=await grid(0,5,20)
+   await pick(portrait[99])
+  }
   for(let bank=1;bank<=5;bank++){
    await click('[data-bank="'+bank+'"]')
-   await room.waitForFunction(({bank,width,ordered})=>{
-    const group=ordered.slice((bank-1)*10,bank*10)
-    if(innerWidth!==width||group.length!==10||group.some(layer=>layer.hidden))return false
-    const rects=group.map(layer=>layer.getBoundingClientRect())
-    return rects.every(r=>r.width>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight)&&
-     Math.abs(rects[0].left+rects[1].right-innerWidth)<2
-   },{bank,width,ordered},{timeout:4000})
+   const group=await grid(bank,width>height?4:2,width>height?5:10)
+   if(bank===1||bank===5)await pick(group[bank===1?0:19])
   }
  }
  await ordered.dispose()
- console.log('PASS every ten-screen group fits on desktop, portrait and landscape')
+ console.log('PASS every 20-screen group fits on desktop, portrait and landscape')
 
  await click('#wallDisconnect')
  await room.waitForFunction(()=>!document.querySelector('.quoteLayer iframe,#markets [data-slot][data-state=quote],#markets [data-slot][data-state=public]'))

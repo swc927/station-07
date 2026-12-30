@@ -1,4 +1,4 @@
-import {number,layout} from './market-list.js'
+import {number,layout,liveLayout} from './market-list.js'
 
 const storageKey='station-07.horizon.markets.v1'
 
@@ -39,10 +39,13 @@ export function installPreferences(screens,choices,fresh,$){
   hasCopy=saved!==null
   if(hasCopy){
    const stored=JSON.parse(saved)
-   // Upgrade 7.5 in memory. Keep every old slot and fill unused instruments first.
-   if(Array.isArray(stored)&&stored.length===20){
-    const used=new Set(stored.flat().map(q=>q?.symbol==='custom'?q.typed:q?.symbol))
-    const pool=[...layout.slice(20),...Object.entries(choices).flatMap(([kind,symbols])=>Object.keys(symbols).map(symbol=>[kind,symbol]))]
+   // Extend 7.5 and 7.6 in memory. Keep both slots and reuse only unassigned
+   // symbols, starting with the original preset order for the new screens.
+   if(Array.isArray(stored)&&[20,50].includes(stored.length)){
+    const used=new Set(stored.flat().map(q=>q?.symbol==='custom'?
+     String(q.typed).trim().toUpperCase().split(':').pop():q?.symbol))
+    const pool=[...layout.slice(stored.length),...liveLayout,
+     ...Object.entries(choices).flatMap(([kind,symbols])=>Object.keys(symbols).map(symbol=>[kind,symbol]))]
     for(const [kind,symbol] of pool){
      if(stored.length===screens.length)break
      if(!used.has(symbol)){
