@@ -16,14 +16,14 @@ function widget(symbol,split){
  // Do not include local paths, query strings, keys or user input beyond the ticker.
  if(parent.location.protocol==='https:')config.utm_source=parent.location.hostname
  const frame=document.createElement('iframe')
- frame.title=symbol+' · TradingView delayed stock quote'
+ frame.title=symbol+' · TradingView market quote'
  frame.referrerPolicy='strict-origin'
  frame.sandbox='allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox'
  frame.src='https://www.tradingview-widget.com/embed-widget/'+type+'/?locale=en#'+encodeURIComponent(JSON.stringify(config))
  return frame
 }
 
-export function publicScreen(panel,canvas,face){
+export function publicScreen(panel,canvas){
  const preview=document.createElement('div'),layer=document.createElement('div')
  preview.className='marketFace'
  layer.className='quoteLayer'
@@ -58,7 +58,7 @@ export function publicScreen(panel,canvas,face){
   if(!any)layer.hidden=true
   else if(inPanel)layer.hidden=false
  }
- function position(camera,showRoom,showPanel){
+ function position(camera,face,showPanel){
   if(!frames.some(Boolean))return
   if(inPanel!==showPanel){
    inPanel=showPanel
@@ -74,7 +74,7 @@ export function publicScreen(panel,canvas,face){
    }
   }
   if(!inPanel){
-   if(showRoom)projectScreen(layer,face,camera,width,height)
+   if(face)projectScreen(layer,face,camera,width,height)
    else layer.hidden=true
   }
  }

@@ -46,6 +46,10 @@ export function createStage(canvas,manual=false){
  const ray=new T.Raycaster(),ground=new T.Plane(new V(0,1,0),0),center=new T.Sphere(new V(0,1.99,0),1.16)
  function pick(x,y){
   ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera)
+  if(markets?.wall.visible){
+   const hit=ray.intersectObjects(markets.wallFaces,false)[0]
+   return hit?{id:3+markets.wallFaces.indexOf(hit.object)}:null
+  }
   const screens=markets?.root.visible?panels.screens.concat(markets.screens):panels.screens
   const hit=ray.intersectObjects(screens,false)[0]
   const point=ray.ray.intersectPlane(ground,new V())
@@ -68,7 +72,9 @@ export function createStage(canvas,manual=false){
    for(const o of visible)o.visible=true
    return
   }
-  hero.group.visible=!first;hero.group.position.set(p.x,p.y,p.z);hero.group.rotation.y=p.angle
+  const wallMode=!!markets?.wall.visible
+  contact.visible=!wallMode
+  hero.group.visible=!first&&!wallMode;hero.group.position.set(p.x,p.y,p.z);hero.group.rotation.y=p.angle
   contact.position.set(p.x,.014,p.z);contact.material.opacity=.56-p.y*.372
   hero.update(t,p);hologram.update(t,bins,mode,scan)
   panels.update(t,mode,bins,scan,day)

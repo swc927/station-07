@@ -1,6 +1,7 @@
 // The same canvases drive the overhead monitors and the close-up market controls.
 import * as T from 'three'
 import {group,metal,glow,box,cyl,wire,bake,plane,drawMap} from './kit.js'
+import {marketWall} from './wall-hardware.js'
 
 export function overhead(scene){
  const root=group(scene),shell=group(root)
@@ -37,5 +38,6 @@ export function overhead(scene){
   maps.push(map);screens.push(face)
  }
  bake(shell)
- return {root,screens,maps}
+ const {wall,wallFaces}=marketWall(scene,maps)
+ return {root,screens,maps,wall,wallFaces}
 }

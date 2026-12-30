@@ -1,3 +1,4 @@
+import {catalog,layout,number} from './market-list.js'
 import {startFeed} from './feeds.js'
 import {publicScreen,publicSymbol} from './public-quotes.js'
 import {startStockStream} from './stock-stream.js'
@@ -7,6 +8,9 @@ const choices={
  crypto:{BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',DOGE:'Dogecoin',ADA:'Cardano',LTC:'Litecoin',AVAX:'Avalanche',LINK:'Chainlink',DOT:'Polkadot',XLM:'Stellar',SUI:'Sui',BCH:'Bitcoin Cash',SHIB:'Shiba Inu',PEPE:'Pepe',UNI:'Uniswap',AAVE:'Aave',ATOM:'Cosmos',NEAR:'NEAR Protocol'},
  stocks:{AAPL:'Apple',NVDA:'Nvidia',MSFT:'Microsoft',TSLA:'Tesla',GOOGL:'Alphabet',AMZN:'Amazon',META:'Meta',AMD:'AMD',PLTR:'Palantir',NFLX:'Netflix',AVGO:'Broadcom',COIN:'Coinbase',INTC:'Intel',JPM:'JPMorgan Chase',V:'Visa',COST:'Costco',WMT:'Walmart',DIS:'Disney',KO:'Coca-Cola',SPY:'S&P 500 ETF',QQQ:'Nasdaq 100 ETF'}
 }
+for(const [kind,market] of Object.entries(catalog)){
+ if(market.tickers)choices[kind]=Object.fromEntries(Object.entries(market.tickers).map(([key,[,name]])=>[key,name]))
+}
 const providers={public:'TradingView',twelve:'Twelve Data',massive:'Massive',kraken:'Kraken'}
 const $=id=>document.getElementById(id)
 const symbolOf=q=>q.symbol==='custom'?q.typed.trim().toUpperCase():q.symbol
@@ -15,39 +19,81 @@ const staleAfter=q=>source(q)==='twelve'?180000:90000
 const fresh=(kind,symbol)=>({kind,symbol,typed:'',provider:'public',status:'off',samples:[]})
 function view(q){
  const {kind,quote,samples,trial,status}=q,stocks=kind==='stocks',symbol=symbolOf(q)
- const feed=source(q),stream=feed==='massive'
+ const feed=source(q),stream=feed==='massive',market=catalog[kind]
  const mode=status==='quote'?
   trial?'SAMPLE':!quote.open?'CLOSED':Date.now()-quote.time>=staleAfter(q)?'STALE':stream||!stocks?'LIVE':'OPEN':
-  {public:'DELAYED',off:'OFFLINE',connecting:'LINKING',waiting:'WAITING',error:'ERROR',retrying:'RETRYING'}[status]
+  {public:stocks||market.delayed?'DELAYED':'PUBLIC',off:'OFFLINE',connecting:'LINKING',waiting:'WAITING',error:'ERROR',retrying:'RETRYING'}[status]
  const period=stream?'SESSION':stocks?'DAY':'24H'
  const name=choices[kind][symbol]||(stocks?'US stock':'Crypto')
- return {name,symbol:symbol||'TICKER',period,provider:providers[feed],status:mode,quote,samples,stocks}
+ return {name,market:market.label,tint:market.tint,symbol:symbol||'TICKER',period,provider:providers[feed],status:mode,quote,samples,stocks}
 }
 
-export function installMarkets({maps,root,screens:faces},straighten){
+export function installMarkets({maps,root,screens:faces,wall,wallFaces},straighten,showWall){
  const dialog=$('markets'),button=$('marketButton'),clear=$('endFeeds')
  const panels=[...dialog.querySelectorAll('article')],switches=[...dialog.querySelectorAll('.switchScreens button')]
  $('roomTools').append(button)
- const screens=[[fresh('crypto','BTC')],[fresh('stocks','AAPL')]]
- const editors=[]
+ const screens=layout.map(([kind,symbol])=>[fresh(kind,symbol)])
+ const editors=[],nav=[]
+ let selected=0
+ for(let i=0;i<screens.length;i++){
+  if(!panels[i]){
+   const panel=document.createElement('article')
+   panel.id='screen'+number(i)
+   panel.setAttribute('aria-label','Screen '+number(i))
+   dialog.querySelector('.panels').append(panel)
+   panels.push(panel)
+  }
+  const b=document.createElement('button')
+  b.dataset.screen=i+1
+  b.textContent=number(i)
+  b.setAttribute('aria-controls',panels[i].id)
+  b.onclick=()=>selectPanel(i)
+  nav.push(b)
+  dialog.querySelector('.screenNav').append(b)
+ }
+ const eligible=q=>!q.stop&&!q.trial&&!q.queued&&['kraken','public'].includes(source(q))&&symbolOf(q)
+ function summary(i){
+  const rows=screens[i],names=rows.map(q=>symbolOf(q)||'Custom').join(' + ')
+  nav[i].title='Screen '+number(i)+' · '+names
+  nav[i].setAttribute('aria-label',nav[i].title)
+  nav[i].dataset.active=rows.some(q=>q.stop)
+  nav[i].dataset.error=rows.some(q=>q.status==='error')
+ }
  // Only an active connection can lend its credential to another ticker on the same provider.
  const activeKey=q=>screens.flat().find(t=>t.stop&&t.key&&source(t)===source(q))?.key
  function indicators(){
-  const active=screens.flat().some(q=>q.stop)
-  clear.hidden=!active&&!screens.flat().some(q=>q.quote)
-  button.dataset.active=active
+  const rows=screens.flat(),active=rows.filter(q=>q.stop).length,queued=rows.filter(q=>q.queued).length
+  clear.hidden=$('wallDisconnect').hidden=!active&&!queued&&!rows.some(q=>q.quote)
+  button.dataset.active=active>0
+  $('wallCount').textContent=active+' / '+rows.length+' enabled'
+  const bulk=$('wallConnect')
+  bulk.disabled=!!queued||!rows.some(eligible)
+  bulk.textContent=queued?'Connecting '+queued+'…':'Connect free feeds'
+  bulk.hidden=!queued&&!rows.some(eligible)
   editors.forEach(editor=>editor.keyHint())
  }
  function reset(q){
+  clearTimeout(q.queued);q.queued=null
   q.stop?.()
   clearTimeout(q.expiry)
   clearTimeout(q.redraw)
   Object.assign(q,{publicTicker:null,redraw:null,quote:null,samples:[],stop:null,trial:false,key:'',detail:'',status:'off'})
  }
  function selectPanel(index){
+  selected=index
+  const pair=index-index%2
   panels.forEach((panel,i)=>{
+   const paired=i===pair||i===pair+1
+   panel.hidden=!paired
    panel.dataset.selected=i===index
-   switches[i].setAttribute('aria-pressed',i===index)
+   nav[i].setAttribute('aria-pressed',i===index)
+   nav[i].dataset.paired=paired
+   if(!paired)return
+   const tab=switches[i%2]
+   tab.textContent='Screen '+number(i)
+   tab.setAttribute('aria-controls',panel.id)
+   tab.setAttribute('aria-pressed',i===index)
+   tab.onclick=()=>selectPanel(i)
   })
  }
  for(const [i,panel] of panels.entries()){
@@ -55,12 +101,16 @@ export function installMarkets({maps,root,screens:faces},straighten){
   const display=map.image
   display.setAttribute('aria-hidden','true')
   panel.append($('tickerControls').content.cloneNode(true))
-  const quotes=publicScreen(panel,display,faces[i])
+  const quotes=publicScreen(panel,display)
   const find=s=>panel.querySelector(s)
   const select=find('.symbol'),custom=find('.custom'),key=find('.key'),provider=find('.provider')
   const output=find('output'),toggle=find('.connect'),preview=find('.preview')
   const stockFields=find('.stockFields'),links=find('.links'),add=find('.addTicker'),remove=find('.removeTicker')
   const tabs=[...panel.querySelectorAll('[data-slot]')],kinds=[...panel.querySelectorAll('[data-kind]')]
+  const more=find('.moreMarkets')
+  for(const [kind,market] of Object.entries(catalog)){
+   if(market.tickers)more.add(new Option(market.label,kind))
+  }
   let current=slots[0]
   function keyHint(){
    key.placeholder=activeKey(current)?'Use connected key':'Personal API key'
@@ -77,6 +127,7 @@ export function installMarkets({maps,root,screens:faces},straighten){
     tab.dataset.mode=rows[n].status
     tab.title=label+' · '+rows[n].status
    }
+   summary(i)
    paint(map,i,rows)
    quotes.sync(slots)
    toggle.textContent=running?'Disconnect':q.trial?'Clear sample':'Connect '+(symbolOf(q)||'ticker')
@@ -92,7 +143,9 @@ export function installMarkets({maps,root,screens:faces},straighten){
     twelve:'US quotes every minute when open, every 5 minutes when closed. Selected venues. Daily change.',
     massive:'Live US trades require a real-time Massive plan. Change since the first trade you receive.'
    }
-   const detail=q.detail||hints[feed]
+   const market=catalog[q.kind]
+   const detail=q.detail||(market.tickers?
+    (market.delayed?'Delayed ETF prices. ':market.label+' · Timing varies by venue. ')+'TradingView, no key needed.':hints[feed])
    const description=q.quote?' '+info.symbol+'  '+price(q.quote.price)+'  '+percent(q.quote.change)+'  ·  '+asOf(q.quote.time):''
    output.dataset.state=q.status
    output.textContent=(info.status==='STALE'?'Stale quote. ':detail)+description
@@ -103,6 +156,10 @@ export function installMarkets({maps,root,screens:faces},straighten){
    current=q
    key.value=''
    panel.dataset.market=q.kind
+   const extended=!!catalog[q.kind].tickers
+   more.value=extended?q.kind:''
+   more.dataset.active=extended
+   panel.style.setProperty('--tint',catalog[q.kind].tint)
    kinds.forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===q.kind))
    tabs.forEach((b,n)=>{
     b.hidden=!slots[n]
@@ -112,7 +169,7 @@ export function installMarkets({maps,root,screens:faces},straighten){
    remove.hidden=!add.hidden
    select.replaceChildren()
    for(const [s,name] of Object.entries(choices[q.kind]))select.add(new Option(s+' · '+name,s))
-   select.add(new Option(q.kind==='stocks'?'Other US ticker…':'Other USD pair…','custom'))
+   if(!extended)select.add(new Option(q.kind==='stocks'?'Other US ticker…':'Other USD pair…','custom'))
    select.value=q.symbol
    custom.value=q.typed
    custom.hidden=q.symbol!=='custom'
@@ -129,23 +186,28 @@ export function installMarkets({maps,root,screens:faces},straighten){
    Object.assign(current,patch)
    edit(current)
   }
-  function connect(sample=false){
-   const q=current,stocks=q.kind==='stocks',symbol=sample?'AAPL':symbolOf(q)
+  function connect(sample=false,q=current){
+   clearTimeout(q.queued);q.queued=null
+   const stocks=q.kind==='stocks',symbol=sample?'AAPL':symbolOf(q)
    const free=source(q)==='public'
    const valid=free?/^(?:(?:NASDAQ|NYSE|AMEX):)?[A-Z]{1,6}(?:[.-][A-Z])?$/:stocks?/^[A-Z]{1,6}(?:[.-][A-Z])?$/:/^[A-Z0-9]{1,12}$/
-   if(!valid.test(symbol)){
+   const preset=catalog[q.kind].tickers?.[symbol]
+   if(!preset&&!valid.test(symbol)){
     q.detail=stocks?'Enter a US ticker such as IBM.':'Enter a Kraken symbol such as ALGO, without /USD.'
-    custom.focus();render();return
+    if(q===current&&dialog.open)custom.focus()
+    render();indicators();return
    }
    if(free){
     reset(q)
-    key.value=''
+    if(q===current)key.value=''
     if(!navigator.onLine){
      q.status='error';q.detail='Connect to the internet to load TradingView.'
     }else{
-     q.publicTicker=publicSymbol(symbol,Object.hasOwn(choices.stocks,symbol))
+     q.publicTicker=preset?.[0]||publicSymbol(symbol,Object.hasOwn(choices.stocks,symbol))
      q.status='public'
-     q.detail='Delayed quote for '+q.publicTicker+'. If unavailable, check the ticker or choose another source.'
+     const delayed=stocks||catalog[q.kind].delayed
+     q.detail=delayed?'Delayed quote for '+q.publicTicker+'. If unavailable, check the ticker or choose another source.':
+      q.publicTicker+' · TradingView. Timing varies by venue. Check the widget for availability.'
      q.stop=()=>{q.publicTicker=null}
     }
     render();indicators();return
@@ -162,7 +224,7 @@ export function installMarkets({maps,root,screens:faces},straighten){
     key.focus();render();return
    }
    reset(q)
-   key.value=''
+   if(current===q)key.value=''
    if(sample){q.symbol=select.value='AAPL';q.typed=custom.value='';custom.hidden=true}
    q.trial=sample
    q.key=value
@@ -201,12 +263,13 @@ export function installMarkets({maps,root,screens:faces},straighten){
    if(q.status!=='error')q.stop=stop
    render();indicators()
   }
-  kinds.forEach(b=>b.onclick=()=>{
-   const kind=b.dataset.kind
-   if(kind===current.kind)return
-   const [first,next]=kind==='stocks'?['AAPL','NVDA']:['BTC','ETH']
+  function choose(kind){
+   if(!kind||kind===current.kind)return
+   const [first,next]=Object.keys(choices[kind])
    change(fresh(kind,slots.some(t=>symbolOf(t)===first)?next:first))
-  })
+  }
+  kinds.forEach(b=>b.onclick=()=>choose(b.dataset.kind))
+  more.onchange=()=>choose(more.value)
   tabs.forEach((b,n)=>b.onclick=()=>edit(slots[n]))
   add.onclick=()=>{
    const second=current.kind==='crypto'?fresh('stocks','AAPL'):fresh('crypto','BTC')
@@ -226,13 +289,14 @@ export function installMarkets({maps,root,screens:faces},straighten){
   preview.onclick=()=>connect(true)
   for(const input of [key,custom])input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
   panel.onfocusin=()=>selectPanel(i)
-  switches[i].onclick=()=>selectPanel(i)
-  editors.push({keyHint,render,key,position:quotes.position})
+  editors.push({keyHint,render,key,connect,position:quotes.position})
   edit(current)
  }
- function open(index=0){
+ selectPanel(0)
+ function open(index=selected){
   straighten()
   selectPanel(index)
+  $('viewWall').textContent=wall.visible?'Back to wall':'View 20 screens'
   dialog.showModal();dialog.scrollTop=0
  }
  button.onclick=()=>open()
@@ -243,7 +307,27 @@ export function installMarkets({maps,root,screens:faces},straighten){
   editors.forEach(e=>e.render())
   indicators()
  }
- clear.onclick=disconnectAll
+ clear.onclick=$('wallDisconnect').onclick=disconnectAll
+ $('wallEdit').onclick=()=>open()
+ $('leaveWall').onclick=()=>showWall(false)
+ $('viewWall').onclick=()=>{
+  dialog.close()
+  if(!wall.visible)showWall(true)
+ }
+ $('wallConnect').onclick=()=>{
+  // Spread widget starts over time. A change or disconnect cancels its pending row.
+  let delay=0
+  screens.forEach((slots,i)=>slots.forEach(q=>{
+   if(!eligible(q))return
+   q.queued=setTimeout(()=>{
+    q.queued=null
+    if(eligible(q))editors[i].connect(false,q)
+    indicators()
+   },delay)
+   delay+=260
+  }))
+  indicators()
+ }
  $('showPanels').onclick=e=>{
   root.visible=!root.visible
   e.currentTarget.setAttribute('aria-pressed',root.visible)
@@ -252,7 +336,11 @@ export function installMarkets({maps,root,screens:faces},straighten){
  dialog.addEventListener('close',clearKeys)
  addEventListener('pagehide',disconnectAll)
  function position(camera,outside){
-  for(const editor of editors)editor.position(camera,root.visible&&!outside,dialog.open)
+  editors.forEach((editor,i)=>{
+   const face=wall.visible?wallFaces[i]:root.visible&&!outside?faces[i]:null
+   // Keep other banks in place, especially on browsers that reload moved frames.
+   editor.position(camera,dialog.open?null:face,dialog.open&&!panels[i].hidden)
+  })
  }
- return {open,position}
+ return {open,position,label:i=>nav[i].title}
 }

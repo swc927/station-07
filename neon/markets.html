@@ -6,7 +6,6 @@
 #markets h2{font-size:26px;color:white}
 #markets .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
 #markets article{--tint:#76f1ff;border:1px solid #8ad9ff32;border-radius:9px;background:#091826;min-width:0}
-#markets article[data-market=crypto]{--tint:#ffc071}
 #markets article[data-selected=true]{border-color:#80edff9c}
 #markets article canvas{width:100%;display:block;border-radius:8px 8px 0 0}
 #markets .marketFace{position:relative;overflow:hidden;border-radius:8px 8px 0 0}
@@ -50,6 +49,7 @@
 #markets p.privacy{font:13px/1.5 Space,system-ui;color:#9ebacc;margin:10px 0 0}
 #markets select:focus-visible{outline:2px solid #ffdc89}
 #markets .switchScreens{display:none}
+@media(max-width:1270px){#marketButton .wallBadge{display:none}}
 @media(max-width:790px) and (min-width:631px),(max-width:385px){#marketButton span{display:none}}
 @media(max-width:810px){
  #markets{padding:12px;width:495px}#markets .panels{grid-template-columns:1fr;margin:8px 0 12px}
@@ -64,11 +64,93 @@
  #markets input,#markets select{font-size:16px}
  #markets .options{gap:6px}#markets .options button{padding:8px 7px}
 }
+#markets .screenNav{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:12px 0 5px}
+#markets .screenNav button{min-width:0;min-height:34px;position:relative;border-radius:5px;background:#0c2234;border:1px solid #98dcff2b;color:#bed6e2;font:600 14px Mono,monospace}
+#markets .screenNav button[data-paired=true]{background:#183548;border-color:#528199}
+#markets .screenNav button[aria-pressed=true],#markets .screenNav button:hover{background:#a4f7ff;color:#072238}
+#markets .screenNav button[data-active=true]::after,#markets .screenNav button[data-error=true]::after{content:'';position:absolute;width:11px;bottom:2px;height:3px;border-radius:3px;background:#3bf3af;box-shadow:0 0 0 1px #073740}
+#markets .screenNav button[data-error=true]::after{background:#ff676d}
+#markets .ticker{grid-template-columns:1fr}
+#markets .kinds .moreMarkets{flex:1.4;height:32px;padding:0 6px;max-width:47%;border-color:transparent;background:#102639;color:#bedfea;font:600 14px Space,sans-serif}
+#markets .kinds .moreMarkets[data-active=true]{color:white;background:#1a3246;border-color:#65cad4}
+#markets .row{gap:12px}
+#markets h2{margin-right:auto}
+#markets #viewWall{padding:0 14px;height:38px;border:1px solid #4bb1c2;background:#113c4e;border-radius:7px;color:#a9f5ff;font:600 15px Space,sans-serif}
+#markets #viewWall:hover{background:#17586b}
+#markets .disc{flex-shrink:0}
+#markets .options{flex-wrap:wrap}
+#markets .privacy{line-height:1.4}
+#markets .panels{margin-top:10px}
+.watching #hud{display:none}
+#wallControls{display:none}
+.watching #wallControls{display:block;position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,#020916eb,transparent 16%,transparent 84%,#020916ef)}
+.wallBar,.wallBar>div,.wallBank{display:flex;align-items:center}
+.wallBar{position:absolute;left:3.1vw;right:3.1vw;justify-content:space-between;gap:10px}
+.wallBar:first-child{top:max(14px,env(safe-area-inset-top))}
+.wallBar:last-child{bottom:max(14px,env(safe-area-inset-bottom))}
+.wallBar>div,.wallBank{gap:8px;pointer-events:auto}
+.wallBar button{font-weight:600;background:#081728ea;border:1px solid #96d4f544;color:#d8f2ff;border-radius:7px;min-height:38px;padding:0 15px;pointer-events:auto}
+.wallBar button:hover,.wallBar button[aria-pressed=true]{border-color:#64ecff;color:#8af8ff;background:#11344b}
+.wallBar button:disabled{opacity:.8}
+#wallConnect{background:#88f2ff;color:#032534;border-color:transparent}
+#wallConnect:hover{background:#d3fcff}
+#wallDisconnect{color:#ffc3c3}
+.wallBar b{font:800 19px Orbitron,sans-serif;letter-spacing:.08em;color:#eafaff}
+.wallBar b::before{content:'';display:inline-block;height:14px;width:4px;background:#67f5ff;margin-right:10px;box-shadow:0 0 12px #26edff88}
+#wallCount,.wallNote{font:13px Mono,monospace;color:#c4e2ef}
+#wallCount{margin-left:9px}
+.wallBank::after{content:'Focus column';font-size:13px;color:#cce6f5;margin-left:5px}
+@media(max-width:940px){.wallBank::after{display:none}}
+.wallBank button{min-width:39px;padding:0 11px}
+.wallNote{max-width:41vw;text-align:right;font-family:Space,sans-serif}
+@media(max-width:840px),(max-height:540px){
+ .wallBar button{font-size:13px;min-height:34px;padding:0 10px}
+ .wallBar>div,.wallBank{gap:5px}
+ .wallBar b{font-size:15px}
+ #wallCount{display:none}
+ .wallNote{font-size:12px}
+ .wallBar:first-child{top:max(6px,env(safe-area-inset-top))}
+ .wallBar:last-child{bottom:max(6px,env(safe-area-inset-bottom))}
+}
+@media(max-width:810px){
+ #markets .screenNav{grid-template-columns:repeat(10,1fr);gap:3px}
+ #markets .screenNav button{font-size:13px}
+ #markets .row{gap:6px}
+ #markets #viewWall{padding:0 8px;font-size:13px}
+ #markets h2{font-size:18px}
+ #markets .disc{width:33px;height:33px}
+ #markets .kinds button{padding:0 6px}
+}
+@media(max-width:660px){
+ .wallBar{flex-direction:column;gap:8px}
+ .wallBar button{font-size:12px;padding:0 8px}
+ .wallNote{max-width:100%;text-align:center}
+ .wallBar:first-child{top:max(12px,env(safe-area-inset-top))}
+ .wallBar:last-child{bottom:max(12px,env(safe-area-inset-bottom))}
+ #wallCount{display:block;font-size:12px}
+ .wallBank button{min-width:34px}
+}
+@media(max-width:530px){
+ .wallBar:first-child>div:last-child:has(#wallConnect:not([hidden])):has(#wallDisconnect:not([hidden])){display:grid;grid-template-columns:1fr 1fr;width:min(100%,350px)}
+}
+@media(max-width:405px){#markets h2{font-size:16px}#markets #viewWall{font-size:12px;padding:0 6px}.wallBar button{font-size:11px;padding:0 6px}}
+@media(max-height:460px){.wallNote{display:none}.wallBar:first-child>div:first-child{display:none}.wallBar{justify-content:center}.wallBar button{min-height:30px}}
 </style>
-<button id="marketButton" title="Markets (K)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets</span></button>
+<section id="wallControls" aria-label="Market wall">
+ <div class="wallBar">
+  <div><b>MARKET WALL</b><span id="wallCount"></span></div>
+  <div><button id="wallConnect" title="Connect all selected key-free TradingView and Kraken feeds">Connect free feeds</button><button id="wallDisconnect" hidden>Disconnect all</button><button id="wallEdit">Edit screens</button><button id="leaveWall" title="Return to the room (Esc)">Back to room</button></div>
+ </div>
+ <div class="wallBar">
+  <nav class="wallBank" aria-label="Focus on a column"><button data-bank="0">All 20</button></nav>
+  <span class="wallNote">Select a screen to edit · TradingView quotes may be delayed</span>
+ </div>
+</section>
+<button id="marketButton" title="20 market screens (K) · Open wall (J)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets<span class="wallBadge"> · 20</span></span></button>
 <dialog id="markets" aria-labelledby="marketTitle">
-<div class="row"><h2 id="marketTitle">Market screens</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<div class="row"><h2 id="marketTitle">Market screens</h2><button id="viewWall" title="Market wall (J)">View 20 screens</button><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<nav class="screenNav" aria-label="Screen number"></nav>
 <div class="switchScreens" role="group" aria-label="Screen to edit">
 <button aria-controls="leftScreen">Left screen</button><button aria-controls="rightScreen">Right screen</button>
 </div>
@@ -80,7 +162,7 @@
 <button id="showPanels" aria-pressed="true">Hide overhead screens</button>
 <button id="endFeeds" hidden>Disconnect all</button>
 </div>
-<p class="privacy">Connect loads the selected provider. TradingView displays its own delayed quotes. A connected key can be reused with the same provider. Keys stay in memory. Close this panel to keep watching. Disconnect all or leave Horizon to clear quotes and keys. For personal viewing. Prices may be delayed.</p>
+<p class="privacy">Screens 01 and 02 also appear above the desks. Connect loads your chosen provider. US stock and ETF quotes from TradingView are delayed. Keys stay in memory for the same provider. Disconnect all or leave Horizon to clear them. For personal viewing.</p>
 </dialog>
 <template id="tickerControls">
 <div class="fields">
@@ -89,7 +171,7 @@
 <button class="addTicker">＋ Add ticker</button><button class="removeTicker" aria-label="Remove second ticker" title="Remove second ticker" hidden>×</button>
 </div>
 <div class="ticker">
-<div class="kinds" role="group" aria-label="Market"><button data-kind="crypto">Crypto</button><button data-kind="stocks">US stocks</button></div>
+<div class="kinds" role="group" aria-label="Market"><button data-kind="crypto">Crypto</button><button data-kind="stocks">Stocks</button><select class="moreMarkets" aria-label="More markets"><option value="" disabled>More markets</option></select></div>
 <select class="symbol" aria-label="Ticker"></select>
 </div>
 <input class="custom" aria-label="Custom ticker" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" hidden>

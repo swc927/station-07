@@ -162,7 +162,7 @@ try{
 
  await room.click('#endFeeds')
  await room.waitForSelector('#endFeeds[hidden]',{state:'attached'})
- assert.equal(await room.locator('#markets output[data-state=off]').count(),2)
+ assert.equal(await room.locator('#markets output[data-state=off]').count(),20)
  assert.equal(pairs.size,0)
  await click(left,'.connect')
  assert(await left.locator('input.key').evaluate(el=>el===document.activeElement&&!el.value))

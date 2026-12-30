@@ -38,7 +38,7 @@ function stopInput(){
 function straighten(){
  hero.speed=hero.vx=hero.vz=0;cancelWalk();stopInput();$('tooltip').hidden=true
 }
-let env=parent.savedView??missionView,lens=null
+let env=parent.savedView??missionView,lens=null,watching=false,bank=0
 const recent=[0,4]
 const timeline=$('timeline')
 timeline.oninput=()=>scene?.movie.seek(+timeline.value)
@@ -95,6 +95,7 @@ addEventListener('footage',()=>{
  }
 })
 function setView(look){
+ if(watching)showWall(false)
  straighten()
  body.classList.toggle('observing',look)
  $('windowView').setAttribute('aria-pressed',look)
@@ -137,10 +138,43 @@ function perspective(){
  $('perspective').setAttribute('aria-pressed',view.first)
  $('perspective').title=view.first?'Third person (V)':'First person (V)'
 }
+// The room stays loaded while the rear display rig is deployed.
+function setBank(n){
+ bank=n
+ all('[data-bank]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.bank)===n))
+ syncCamera()
+}
+for(let i=1;i<=5;i++){
+ const button=document.createElement('button')
+ button.textContent=i
+ button.dataset.bank=i
+ button.title='Column '+i
+ button.setAttribute('aria-label',button.title)
+ document.querySelector('.wallBank').append(button)
+}
+all('[data-bank]').forEach(b=>b.onclick=()=>setBank(Number(b.dataset.bank)))
+function showWall(value){
+ if(!scene)return
+ straighten()
+ watching=scene.markets.wall.visible=value
+ body.classList.toggle('watching',value)
+ world.style.cursor=''
+ setBank(value&&innerWidth<innerHeight?1:0)
+ world.focus({preventScroll:true})
+}
 function syncCamera(){
  if(!scene)return
  const cam=scene.camera
- if(lens){
+ cam.near=watching?bank?1.9:7.5:.042
+ if(watching){
+  const a=bank?(3-bank)*Math.PI/8:0
+  cam.position.set(0,3.3,bank?0:-5.5)
+  cam.rotation.set(0,Math.PI+a,0,'YXZ')
+  const usable=1-Math.min(.44,(innerWidth<=660?188:112)/innerHeight)
+  const half=bank?Math.max(.38/usable,.215/cam.aspect):Math.max(.30/usable,.70/cam.aspect)
+  cam.fov=2*Math.atan(half)*180/Math.PI
+  cam.updateProjectionMatrix()
+ }else if(lens){
   const {yaw,pitch,fov}=lens
   cam.position.set(0,1.8,-7.1)
   cam.rotation.set(-pitch,yaw,0,'YXZ')
@@ -151,6 +185,7 @@ function syncCamera(){
  cam.updateMatrixWorld()
 }
 function reset(){
+ if(watching)showWall(false)
  if(lens)setView(false)
  straighten();Object.assign(hero,home());Object.assign(view,orbit())
  syncCamera()
@@ -196,7 +231,7 @@ $('expand').onclick=async()=>{
 }
 choices.forEach((b,i)=>b.onclick=()=>project(i))
 all('dialog:not(#roomList)').forEach(d=>{
- d.querySelector('button').onclick=()=>d.close()
+ d.querySelector('.disc').onclick=()=>d.close()
  d.onclick=e=>{if(e.target===d)d.close()}
  d.onclose=()=>world.focus({preventScroll:true})
 })
@@ -211,6 +246,20 @@ addEventListener('keydown',e=>{
  if($('markets').open)return
  if(k==='m'&&!e.repeat){music.toggle();return}
  if(modal())return
+ if(k==='j'&&!e.repeat){
+  if(body.classList.contains('clear'))clearHud(false)
+  showWall(!watching);return
+ }
+ if(watching){
+  if(e.repeat)return
+  if(k==='escape'||k==='home')showWall(false)
+  if(k==='k')marketScreens.open()
+  if(/^[0-5]$/.test(k))setBank(+k)
+  if(k==='arrowleft'||k==='arrowright'){
+   e.preventDefault();setBank((bank+(k==='arrowleft'?5:1))%6)
+  }
+  return
+ }
  if(e.target.tagName==='INPUT'){
   if(!['w','a','s','d','v','f','e',' ','1','2','3','h','g','u','p','b','o','r','c','k','?','escape'].includes(k))return
   world.focus({preventScroll:true})
@@ -249,6 +298,7 @@ addEventListener('blur',stopInput)
 document.addEventListener('visibilitychange',()=>{stopInput();last=0})
 addEventListener('resize',()=>scene?.resize())
 function zoom(k){
+ if(watching)return
  if(lens){lens.fov=clamp(lens.fov*k,env===0?16:12,env>=4?59:env===0?44:96);return}
  if(!view.first)view.range=clamp(view.range*k,2.56,6.4)}
 world.onwheel=e=>{e.preventDefault();zoom(Math.exp(.00125*clamp(e.deltaY,-160,160)))}
@@ -275,6 +325,7 @@ world.onpointermove=e=>{
   }
   travel+=hypot(dx,dy)
   if(travel>4){
+   if(watching)return
    if(lens){
     const scale=lens.fov*Math.PI/(180*innerHeight)
     lens.yaw-=dx*scale
@@ -285,14 +336,14 @@ world.onpointermove=e=>{
    view.yaw-=dx*.0052
    view.pitch=clamp(view.pitch+dy*.004,view.first?-1.32:-.21,view.first?1.27:1.14)
   }
- }else if(!lens&&e.pointerType==='mouse'&&performance.now()-previousHover>46){
+ }else if((!lens||watching)&&e.pointerType==='mouse'&&performance.now()-previousHover>46){
   previousHover=performance.now()
   const result=scene.pick(e.clientX,e.clientY)
   const tip=$('tooltip')
   tip.hidden=!result||result.id<0
   world.style.cursor=tip.hidden?'':'pointer'
   if(!tip.hidden){
-   tip.textContent=sites[result.id]?.label??(result.id===3?'Left market screen':'Right market screen')
+   tip.textContent=sites[result.id]?.label??marketScreens.label(result.id-3)
    tip.style.left=clamp(e.clientX+17,12,innerWidth-192)+'px'
    tip.style.top=Math.max(12,e.clientY-32)+'px'
   }
@@ -303,7 +354,7 @@ world.onpointerup=e=>{
  active.delete(e.pointerId)
  if(travel>5||active.size||e.button!==0)return
  if(body.classList.contains('clear')){clearHud(false);return}
- if(!lens)route(scene.pick(e.clientX,e.clientY))
+ if(!lens||watching)route(scene.pick(e.clientX,e.clientY))
 }
 world.onpointerleave=()=>$('tooltip').hidden=true
 world.onpointercancel=e=>active.delete(e.pointerId)
@@ -344,13 +395,13 @@ let wasScanning=false
 function frame(ms){
  const dt=last?Math.min(.08,(ms-last)*.001):0
  last=ms;t+=dt
- if(!lens)update(dt)
+ if(!lens&&!watching)update(dt)
  const bands=music.read();waveform(bands)
  syncCamera()
  const q=(t-sweep)/3.75
  if(wasScanning&&q>1)notify(species[mode]+' scan complete')
  wasScanning=q<=1
- scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first,window.daylight(),env,!!lens)
+ scene.render(t,hero,bands,mode,q<=1?q:-1,path.at(-1),view.first,window.daylight(),env,!!lens&&!watching)
  marketScreens.position(scene.camera,!!lens)
  transport()
  requestAnimationFrame(frame)
@@ -358,7 +409,7 @@ function frame(ms){
 async function main(){
  await next();await next()
  scene=createStage(world)
- marketScreens=installMarkets(scene.markets,straighten)
+ marketScreens=installMarkets(scene.markets,straighten,showWall)
  scene.movie.update(env,window.daylight())
  const loaded=performance.now()
  while(!scene.ready()||(body.dataset.footage==='loading'&&performance.now()-loaded<6000))await next()

@@ -1,3 +1,4 @@
+import {number} from './market-list.js'
 const money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})
 const medium=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:6})
 const fraction=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumSignificantDigits:7,minimumFractionDigits:2})
@@ -6,9 +7,9 @@ export const percent=value=>(value>0?'+':'')+value.toFixed(2)+'%'
 export const asOf=ms=>new Date(ms).toISOString().replace('T',' · ').slice(0,21)+' UTC'
 
 export function paint(map,index,items){
- const {name,symbol,status,quote,samples,stocks,provider,period}=items[0]
- const screen=index===0?'03   LEFT':'04   RIGHT',unit='USD  /  '+period
- const c=map.image.getContext('2d'),accent=stocks?'#6feaff':'#ffbf65',white='#effaff'
+ const {name,symbol,status,quote,samples,stocks,provider,period,tint:accent,market}=items[0]
+ const screen=number(index),unit=stocks||market==='Crypto'?'USD  /  '+period:'TRADINGVIEW  /  PUBLIC'
+ const c=map.image.getContext('2d'),white='#effaff'
  const text=(s,x,y,size,color,align='left',font='Space',max=1120)=>{
   c.font=size+'px '+font+', sans-serif';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y,max)
  }
@@ -33,10 +34,10 @@ export function paint(map,index,items){
   bar(0,0,1120,476,'#071525')
   bar(0,0,1120,6,'#98c7de')
   text(screen+'   /   MARKETS',32,57,37,white)
-  text(items.some(row=>row.status==='DELAYED')?'TRADINGVIEW · DELAYED':'USD',1084,57,35,'#b3dceb','right','Mono')
-  items.forEach(({symbol,period,provider,status,stocks,samples,quote},n)=>{
-   const y=76+200*n,tint=stocks?'#6feaff':'#ffbf65'
-   bar(0,y,1120,198,stocks?'#0b2338':'#201c28')
+  text(items.some(row=>row.status==='DELAYED')?'TRADINGVIEW · DELAYED':items.some(row=>row.status==='PUBLIC')?'TRADINGVIEW':' ',1084,57,35,'#b3dceb','right','Mono')
+  items.forEach(({symbol,period,provider,status,stocks,samples,quote,tint,market},n)=>{
+   const y=76+200*n
+   bar(0,y,1120,198,market==='Crypto'?'#201c28':'#0b2338')
    bar(0,y,9,198,tint)
    text(symbol,34,y+74,63,tint,'left','Space',295)
    text(quote?price(quote.price):'—',355,y+74,63,white,'left','Space',422)
@@ -46,7 +47,7 @@ export function paint(map,index,items){
     text(asOf(quote.time),1085,y+176,31,'#b3dceb','right','Mono')
     plot(samples,tint,821,y+79,254,51)
    }else{
-    text(stocks?'US STOCKS':'CRYPTO',35,y+130,34,'#b3dceb','left','Mono')
+    text(market.toUpperCase(),35,y+130,34,'#b3dceb','left','Mono')
     text('SELECT TO MANAGE  ›',1085,y+167,32,'#b3dceb','right','Mono')
    }
    text(provider.toUpperCase(),35,y+176,31,tint,'left','Mono')
@@ -55,12 +56,12 @@ export function paint(map,index,items){
   return
  }
  const grad=c.createLinearGradient(0,0,1120,476)
- grad.addColorStop(0,stocks?'#0c2941':'#2f1d25');grad.addColorStop(.66,'#041223');grad.addColorStop(1,'#0c2332')
+ grad.addColorStop(0,market==='Crypto'?'#2f1d25':'#0c2941');grad.addColorStop(.66,'#041223');grad.addColorStop(1,'#0c2332')
  c.fillStyle=grad;c.fillRect(0,0,1120,476)
  for(let x=0;x<1120;x+=40)bar(x,80,1,318,'#87aac124')
  for(let y=80;y<=398;y+=40)bar(0,y,1120,1,'#87aac124')
  bar(0,0,1120,5,accent);bar(25,23,8,38,accent)
- text(screen+(stocks?'   /   US STOCKS':'   /   CRYPTO'),56,58,40,white)
+ text(screen+'   /   '+market.toUpperCase(),56,58,40,white)
  text(status,1080,57,35,indicator(status,accent),'right','Mono')
  bar(0,79,1120,2,accent+'61')
  bar(0,399,1120,2,accent+'61')
@@ -93,9 +94,12 @@ export function paint(map,index,items){
    c.save();c.translate(cx,cy);c.rotate(.19)
    for(const x of [-21,3])bar(x,-68,10,134,accent)
    text('B',-3,47,139,accent,'center','Arial');c.restore()
-  }else text(symbol,cx,cy+22,symbol.length>3?48:66,accent,'center','Space',162)
+  }else{
+   const badge=market==='Forex'?symbol.slice(0,3):market==='Index CFDs'?'CFD':market.endsWith('ETFs')?'ETF':market==='Commodities'?({GOLD:'Au',SILVER:'Ag',NATGASUSD:'Gas'}[symbol]||'Oil'):symbol
+   text(badge,cx,cy+22,badge.length>3?48:66,accent,'center','Space',162)
+  }
   text(symbol,36,223,symbol.length>7?83:116,white,'left','Space',620)
-  text(name,43,288,43,accent)
+  text(name,43,288,43,accent,'left','Space',657)
   text(unit,43,361,34,'#b9d4e9','left','Mono')
  }
  map.needsUpdate=true
