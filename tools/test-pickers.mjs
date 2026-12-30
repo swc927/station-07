@@ -166,12 +166,15 @@ try{
  await quote(left,'AAPL')
  await click(right,'[data-slot="1"]')
  await quote(right,'BTC')
+ // Selective removals share a short unsubscribe window. Wait for the wire event.
+ for(let i=0;i<40&&pairs.has('ETH/USD');i++)await page.waitForTimeout(50)
  assert.deepEqual([...pairs.keys()],['BTC/USD'])
  console.log('PASS two mixed screens, hidden editor updates, symbol changes and isolated removal')
 
  await room.click('#endFeeds')
  await room.waitForSelector('#endFeeds[hidden]',{state:'attached'})
  assert.equal(await room.locator('#markets output[data-state=off]').count(),50)
+ for(let i=0;i<40&&kraken;i++)await page.waitForTimeout(50)
  assert.equal(pairs.size+kraken,0)
  await click(left,'.connect')
  assert(await left.locator('input.key').evaluate(el=>el===document.activeElement&&!el.value))

@@ -1,17 +1,24 @@
 // One public Kraken socket per loaded room. Two rows watching the same pair
 // receive the same trade, but have independent UI history and lifetimes.
 const pairs = new Map()
+const ending = {ticker: new Set(), trade: new Set()}
+let starts, stops
 let socket, timer, batch, connected = false, serial = 0, failures = 0, due = 0
 
 function reset() {
   clearTimeout(timer)
   clearTimeout(batch)
-  batch = null
+  clearTimeout(starts)
+  clearTimeout(stops)
+  ending.ticker.clear()
+  ending.trade.clear()
+  batch = starts = stops = null
   connected = false
   for (const pair of pairs.values()) {
     clearTimeout(pair.pending)
     clearTimeout(pair.loading)
-    pair.loading = pair.quote = pair.history = null
+    pair.loading = pair.quote = pair.history = pair.id = null
+    pair.attempts = 0
   }
   if (socket) {
     socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null
@@ -47,7 +54,7 @@ function remove(pair, subscribed = true) {
     reset()
     document.removeEventListener('visibilitychange', resume)
     failures = due = 0
-  } else if (connected && subscribed) {
+  } else if (connected && subscribed && pair.id) {
     unsubscribe('ticker', pair)
     if (pair.loading) unsubscribe('trade', pair)
   }
@@ -63,19 +70,37 @@ function send(method, channel, symbol, id = ++serial) {
   try { socket.send(JSON.stringify({method, params, req_id: id})) }
   catch { retry('Kraken disconnected.') }
 }
-function unsubscribe(channel, pair) {
-  if (connected) send('unsubscribe', channel, [pair.symbol])
+// Keep Connect all and Disconnect all within the public message rate.
+// Flush pending removals before re-adding the same symbol.
+function flushStops() {
+  clearTimeout(stops)
+  stops = null
+  for (const [channel, symbols] of Object.entries(ending)) {
+    if (connected && symbols.size) send('unsubscribe', channel, [...symbols])
+    symbols.clear()
+  }
 }
-function subscribe(pair) {
-  // A separate request ID per pair lets one bad custom symbol fail in isolation.
-  pair.id = ++serial
-  pair.pending = setTimeout(() => fail(pair, 'No Kraken quote for ' + pair.symbol + '.'), 25000)
-  send('subscribe', 'ticker', [pair.symbol], pair.id)
+function unsubscribe(channel, pair) {
+  ending[channel].add(pair.symbol)
+  stops ??= setTimeout(flushStops, 180)
+}
+function subscribe() {
+  starts = null
+  flushStops()
+  if (!connected) return
+  const names = [], id = ++serial
+  for (const pair of pairs.values()) {
+    if (pair.id) continue
+    pair.id = id
+    names.push(pair.symbol)
+    pair.pending = setTimeout(() => fail(pair, 'No Kraken quote for ' + pair.symbol + '.'), 25000)
+  }
+  if (names.length) send('subscribe', 'ticker', names, id)
 }
 
 // Fetch the latest 50 trades once per pair, only for chart viewers.
 // Updates continue on the ticker channel even if history is unavailable.
-function queueHistory(pair) {
+function queueHistory(pair, delay = 100) {
   if (pair.history || pair.loading || batch != null) return
   batch = setTimeout(() => {
     batch = null
@@ -83,19 +108,25 @@ function queueHistory(pair) {
     for (const p of pairs.values()) {
       if (!p.quote || p.loading || p.history || ![...p.viewers].some(v => v.onHistory)) continue
       symbols.push(p.symbol)
-      p.loading = setTimeout(() => finishHistory(p, []), 10000)
+      p.attempts = (p.attempts || 0) + 1
+      p.loading = setTimeout(() => finishHistory(p, []), 6500)
     }
-    if (symbols.length) send('subscribe', 'trade', symbols)
-  }, 100)
+    if (symbols.length) {
+      flushStops()
+      if (connected) send('subscribe', 'trade', symbols)
+    }
+  }, delay)
 }
 function finishHistory(pair, samples) {
   clearTimeout(pair.loading)
   pair.loading = null
+  unsubscribe('trade', pair)
+  // A missing snapshot should never interrupt quotes or trigger a retry loop.
+  if (!samples.length && pair.attempts < 2) return queueHistory(pair, 2200)
   pair.history = samples.sort((a, b) => a.time - b.time).slice(-50)
   if (pair.history.length) {
     for (const v of pair.viewers) v.onHistory?.(pair.history)
   }
-  unsubscribe('trade', pair)
 }
 function snapshot(data) {
   const history = new Map()
@@ -120,10 +151,7 @@ function connect() {
   watch()
   socket.onopen = () => {
     connected = true
-    for (const pair of pairs.values()) {
-      subscribe(pair)
-      if (!connected) break
-    }
+    subscribe()
   }
   socket.onerror = socket.onclose = () => retry('Kraken disconnected.')
   socket.onmessage = event => {
@@ -132,9 +160,12 @@ function connect() {
     watch() // Heartbeats prove connectivity, never the freshness of a trade.
     if (message?.success === false && message.method !== 'unsubscribe') {
       if (message.result?.channel === 'trade') return
-      const pair = message.req_id != null
-        ? [...pairs.values()].find(p => p.id === message.req_id)
-        : pairs.get(message.result?.symbol) || (pairs.size === 1 && pairs.values().next().value)
+      // Kraken may return a rejection per symbol in the same request.
+      // An ambiguous failure must never disable a neighbouring instrument.
+      const members = [...pairs.values()].filter(p => message.req_id == null || p.id === message.req_id)
+      const pair = message.result?.symbol
+        ? members.find(p => p.symbol === message.result.symbol)
+        : members.length === 1 && members[0]
       // After a quote arrives, an untagged failure cannot be that ticker's
       // subscription refusal. Optional history may be unavailable instead.
       if (pair && !pair.quote) fail(pair, 'Kraken could not subscribe to ' + pair.symbol + '.', false)
@@ -173,7 +204,7 @@ export function startCryptoStream(ticker, onQuote, onStatus, onHistory) {
     if (pairs.size === 1) {
       document.addEventListener('visibilitychange', resume)
       resume()
-    } else if (connected) subscribe(pair)
+    } else if (connected) starts ??= setTimeout(subscribe, 120)
   } else if (pair.quote) {
     onQuote(pair.quote)
     if (pair.history?.length) onHistory?.(pair.history)

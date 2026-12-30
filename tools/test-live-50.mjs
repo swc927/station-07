@@ -11,7 +11,7 @@ const browser=await launch()
 try{
  const page=await browser.newPage({viewport:{width:1440,height:810},serviceWorkers:'block'})
  const errors=[],sockets=[],quotes=new Set(),charts=new Set()
- let updates=0,consent=false
+ let updates=0,requests=0,consent=false
  page.on('pageerror',e=>errors.push(e.name))
  page.on('request',r=>{
   if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==base.origin)errors.push('unexpected HTTP origin')
@@ -19,8 +19,10 @@ try{
  page.on('websocket',ws=>{
   if(!consent||ws.url()!=='wss://ws.kraken.com/v2')errors.push('unexpected socket')
   sockets.push(ws)
+  ws.on('framesent',()=>requests++)
   ws.on('framereceived',frame=>{
    const message=JSON.parse(frame.payload)
+   if(message.success===false)errors.push('Provider rejected '+message.method)
    if(!Array.isArray(message.data))return
    for(const item of message.data){
     if(message.channel==='ticker'&&item.last>0&&Date.parse(item.timestamp)>0){
@@ -46,10 +48,13 @@ try{
  await rows('quote').nth(49).waitFor({state:'attached',timeout:5000})
  assert.equal(sockets.length,1)
  console.log('PASS 50 distinct live USD pairs, 50 trade histories and subsequent updates over one Kraken socket')
+ await page.waitForTimeout(900)
  await room.click('#connectAll')
  await rows('off').nth(49).waitFor({state:'attached',timeout:5000})
  for(let i=0;i<50&&!sockets[0].isClosed();i++)await page.waitForTimeout(100)
  assert(sockets[0].isClosed())
+ assert(requests<=20,'Unexpected message burst')
  assert.deepEqual(errors,[])
+ console.log('PASS no provider rejections in',requests,'outgoing messages')
  console.log('PASS opt-in and full disconnect without an API key')
 }finally{await browser.close()}

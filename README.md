@@ -1,6 +1,6 @@
 # Horizon Mission · Interactive observatory
 
-[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.6.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
+[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.6.1/Horizon-Mission.zip) · [View credits](CREDITS.md)
 
 ![Horizon flight deck with the Falcon Heavy launch, orbital hologram and 50 market screens](assets/flight-deck.jpg)
 
@@ -50,7 +50,7 @@ Choose **Zoom** (magnifying glass or **Z**) to read a screen up close. Use the s
 
 TradingView shows a chart for a single instrument and compact quotes on a split screen. **Public** identifies the key-free source. Check the widget for timing. The price can stay unchanged outside market hours. If a widget is blank, check your internet connection, content blocker and ticker. For live US trade updates, choose Massive and enter a key with the required subscription.
 
-Kraken, Twelve Data and Massive show UTC timestamps. **Closed** shows a last quote. **Stale** marks trades over 90 seconds old and open-session minute quotes over three minutes old. Kraken charts start with up to 50 [recent trades](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/trade) when available. New ticks extend the line. The charts keep up to 100 samples and show the sequence of trades or readings, with no fixed time interval. **Sample** is separate from a live feed.
+Kraken, Twelve Data and Massive show UTC timestamps. **Closed** shows a last quote. **Stale** marks trades over 90 seconds old and open-session minute quotes over three minutes old. Kraken charts start with up to 50 [recent trades](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/trade) when available. Horizon batches requests and retries a missing chart history once while new ticks extend the line. The charts keep up to 100 samples and show the sequence of trades or readings, with no fixed time interval. **Sample** is separate from a live feed.
 
 Closing the panel or going back to the room keeps feeds running. Reopening Horizon restores the last saved layout with all feeds off. Use **Connect all** when ready. Layouts stay in local browser storage. They do not sync between devices, browser profiles or the website and offline copy. Private browsing, clearing site data or moving the offline file can remove access to them. An empty key field can reuse an active key for the same provider. Keys stay in memory only. **Disconnect all** or leaving Horizon clears keys and quotes. Use data for [personal viewing](https://support.twelvedata.com/en/articles/18932660-how-you-can-use-the-data). No account is needed for the room itself.
 
