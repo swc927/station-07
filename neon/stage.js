@@ -53,6 +53,8 @@ export function createStage(canvas,manual=false){
    const hit=ray.intersectObjects(markets.wallFaces,false)[0]
    return hit?{id:3+markets.wallFaces.indexOf(hit.object)}:null
   }
+  const beacon=markets?.root.visible&&markets.beacons.pick(ray)
+  if(beacon)return beacon
   const screens=markets?.root.visible?panels.screens.concat(markets.screens):panels.screens
   const hit=ray.intersectObjects(screens,false)[0]
   const point=ray.ray.intersectPlane(ground,new V())
@@ -76,6 +78,10 @@ export function createStage(canvas,manual=false){
    return
   }
   const wallMode=!!markets?.wall.visible
+  if(markets){
+   markets.light(t,wallMode)
+   markets.beacons.update(t,camera,!wallMode&&!reading&&markets.root.visible)
+  }
   contact.visible=!wallMode
   hero.group.visible=!first&&!wallMode;hero.group.position.set(p.x,p.y,p.z);hero.group.rotation.y=p.angle
   contact.position.set(p.x,.014,p.z);contact.material.opacity=.56-p.y*.372

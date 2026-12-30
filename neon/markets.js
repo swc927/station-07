@@ -30,7 +30,7 @@ function view(q){
  return {name,market:market.label,tint:market.tint,symbol:symbol||'TICKER',period,provider:providers[feed],status:mode,quote,samples,stocks}
 }
 
-export function installMarkets({maps,root,screens:faces,wall,wallFaces},straighten,showWall,readScreen){
+export function installMarkets({maps,root,screens:faces,wall,wallFaces,beacons},straighten,showWall,readScreen){
  const dialog=$('markets'),button=$('marketButton'),clear=$('endFeeds')
  const panels=[...dialog.querySelectorAll('article')],switches=[...dialog.querySelectorAll('.switchScreens button')]
  const selector=$('readSelect'),quick=[$('connectAll'),$('readConnect')]
@@ -38,7 +38,7 @@ export function installMarkets({maps,root,screens:faces,wall,wallFaces},straight
  const screens=liveLayout.map(([kind,symbol])=>[fresh(kind,symbol)])
  const updatePreferences=installPreferences(screens,choices,fresh,$)
  const editors=[],nav=[]
- const leaders=installLeaders(screens,view,{straighten,read,showWall,connect:connectFree})
+ const leaders=installLeaders(screens,view,{straighten,read,showWall,connect:connectFree,beacons})
  let editingAll=true
  let selected=0
  for(let i=0;i<screens.length;i++){

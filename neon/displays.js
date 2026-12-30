@@ -1,6 +1,8 @@
 // Each room screen and its larger wall view share one ticker canvas.
 import * as T from 'three'
 import {group,metal,glow,box,cyl,wire,bake,plane,drawMap,pi} from './kit.js'
+import {floatGlass} from './float-glass.js'
+import {quoteBeacons} from './quote-beacons.js'
 import {marketWall} from './wall-hardware.js'
 import {layout} from './market-list.js'
 
@@ -21,14 +23,14 @@ function monitor(map){
 
 export function overhead(scene){
  const root=group(scene),shell=group(root)
- const casing=metal(0x172332),steel=metal(0x537389),rim=metal(0x8399a8),rubber=metal(0x070f19,.58,.2)
+ const casing=metal(0x172332),steel=metal(0x233953),rim=metal(0x8399a8),rubber=metal(0x070f19,.58,.2)
  // Two parallel five-by-ten banks face the Home camera. Their lower edges
  // clear both instrument desks. Number left to right across the central gap.
  const maps=layout.map(()=>drawMap(840,357,()=>{})),screens=[]
  const dx=1.13,dy=.374,width=dx-.038,height=dy-.032
  const cols=5,rows=10
  for(const side of [-1,1]){
-  const trim=glow(side<0?0xffab47:0x26dfff,1.75)
+  const trim=glow(side<0?0x55f5ff:0xab67ff,1.75)
   const bank=group(shell,side*(2.22+dx*cols/2),2.50,.647)
   bank.rotation.x=.154
   const w=dx*cols,h=dy*rows
@@ -70,5 +72,6 @@ export function overhead(scene){
  }
  bake(shell)
  const {wall,wallFaces}=marketWall(scene,screens)
- return {root,screens,maps,wall,wallFaces}
+ const light=floatGlass(screens,wallFaces),beacons=quoteBeacons(root,screens.length)
+ return {root,screens,maps,wall,wallFaces,light,beacons}
 }

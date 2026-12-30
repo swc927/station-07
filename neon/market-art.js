@@ -8,6 +8,21 @@ export const asOf=ms=>new Date(ms).toISOString().replace('T',' · ').slice(0,21)
 
 export function paint(map,index,items,detail=true){
  const c=map.image.getContext('2d')
+ const item=items[0]
+ const live=items.find(row=>row.status==='LIVE'||row.status==='OPEN')
+ const windowOpen=items.some(row=>row.status==='DELAYED'||row.status==='PUBLIC')
+ const tint=live?(live.quote.change<0?3:2):item.status==='STALE'?4:
+  item.stocks||item.market.includes('tokens')?1:0
+ map.userData.glass=windowOpen?-1:tint
+ // A new price briefly lifts the digits. A history refill, a new selection
+ // or a repeat of the same price should never look like a new trade.
+ const fresh=!windowOpen&&items.length===1&&live?.status==='LIVE'
+ const tick=map.userData.tick
+ if(!fresh)delete map.userData.tick
+ else if(tick?.symbol!==live.symbol||tick.value!==live.quote.price){
+  map.userData.tick={symbol:live.symbol,value:live.quote.price,at:tick?.symbol===live.symbol?performance.now():-Infinity}
+ }
+ c.clearRect(0,0,map.image.width,map.image.height)
  c.save()
  c.scale(map.image.width/1120,map.image.height/476)
  draw(map,index,items,detail)
@@ -17,9 +32,19 @@ export function paint(map,index,items,detail=true){
 function draw(map,index,items,detail){
  const {name,symbol,status,quote,samples,stocks,provider,period,tint:accent,market}=items[0]
  const screen=number(index),unit=stocks||provider==='Kraken'?'USD  /  '+period:'TRADINGVIEW  /  PUBLIC'
+ const glass=map.userData.glass>=0
+ const light=['#66eaff','#c9a4ff','#49ffd4','#ff70ae','#ffbf65'][map.userData.glass]||accent
  const c=map.image.getContext('2d'),white='#effaff'
  const text=(s,x,y,size,color,align='left',font='Space',max=1120)=>{
   c.font=size+'px '+font+', sans-serif';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y,max)
+ }
+ // Draw one sharply defined value over a coloured penumbra. Motion is
+ // handled by the 3D layer, never by interpolating or inventing prices.
+ const digits=(s,x,y,size,color,max,align='left')=>{
+  c.save()
+  c.shadowColor=light+'83';c.shadowBlur=10
+  text(s,x,y,size,color,align,'Space',max)
+  c.restore()
  }
  const bar=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  const dot=(x,y,r,color)=>{c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=color;c.fill()}
@@ -37,7 +62,10 @@ function draw(map,index,items,detail){
     y=base+h*(top>low?(top-q.price)/(top-low):.5)
     c.lineTo(x,y)
    }
-   c.lineWidth=stroke||(h>150?10:8);c.lineJoin='round';c.strokeStyle=accent;c.stroke()
+   c.save()
+   c.lineWidth=stroke||(h>150?10:8);c.lineJoin='round';c.strokeStyle=accent
+   c.shadowColor=accent;c.shadowBlur=8;c.stroke()
+   c.restore()
    c.lineTo(left+w,base+h+12);c.lineTo(left,base+h+12);c.closePath();c.fillStyle=area;c.fill()
    dot(left+w,y,16,accent+'45');dot(left+w,y,9,white)
   }
@@ -46,46 +74,42 @@ function draw(map,index,items,detail){
  const indicator=(status,tint)=>status==='LIVE'||status==='OPEN'?'#75f9bc':status==='ERROR'||status==='STALE'?'#ff8797':tint
  // At overview size a face has room for two lines. Restore the full
  // instrument, provider and timestamp when zoomed or in the editor.
- if(!detail&&items.length===1&&provider==='Kraken'){
-  const fresh=status==='LIVE',up=quote?.change>=0
-  const ink=!fresh?indicator(status,accent):up?'#63ffd0':'#ff798e'
-  const gain=up?'#042c2b':'#331423'
-  bar(0,0,1120,476,!fresh?'#091b2b':'#041021')
-  if(fresh){
-   const fill=c.createLinearGradient(0,0,1120,0)
-   fill.addColorStop(0,gain);fill.addColorStop(1,'#071426')
-   c.fillStyle=fill;c.fillRect(0,0,1120,476)
-  }
-  bar(0,0,16,476,ink)
-  text(symbol,49,183,symbol.length>6?138:159,white,'left','Space',483)
+ if(!detail&&items.length===1&&glass){
+  const fresh=status==='LIVE'||status==='OPEN'
+  const ink=status==='ERROR'?'#ff91a6':light
   if(quote){
-   text(fresh?percent(quote.change):status,1072,174,136,ink,'right','Space',491)
+   text(symbol,46,181,symbol.length>6?141:154,white,'left','Space',489)
+   text(fresh?percent(quote.change):status,1074,175,142,ink,'right','Space',502)
    const value=price(quote.price)
-   text(value,48,397,151,fresh?white:'#b7cad8','left','Space',value.length>9?775:689)
-   const width=value.length>9?174:265
-   c.save()
-   if(!plot(samples,ink,1073-width,252,width,142,16))text('·',1060,365,160,ink,'right')
-   c.restore()
+   const wide=value.length>9
+   digits(value,43,386,159,fresh?'#efffff':'#c4d1e6',wide?800:712)
+   const width=wide?172:259
+   plot(samples,ink,1068-width,242,width,137,18)
   }else{
-   text(screen,1075,164,115,'#86a7be','right','Mono',295)
-   text(status==='OFFLINE'?market.toUpperCase():status,54,379,115,ink,'left','Space',975)
+   // The conspicuous digits on an idle display are its screen ID.
+   // Leave prices and graphs empty until the visitor connects.
+   text(symbol,48,193,166,white,'left','Space',654)
+   text(status==='OFFLINE'?market.toUpperCase():status,52,365,111,ink,'left','Space',673)
+   bar(750,111,4,246,ink+'87')
+   digits(screen,1075,305,201,ink,295,'right')
   }
   return
  }
  if(items.length===2){
-  bar(0,0,1120,476,'#071525')
+  if(!glass)bar(0,0,1120,476,'#071525')
   bar(0,0,1120,6,'#98c7de')
   text(screen+'   /   MARKETS',32,57,37,white)
   text(items.some(row=>row.status==='DELAYED')?'TRADINGVIEW · DELAYED':items.some(row=>row.status==='PUBLIC')?'TRADINGVIEW':' ',1084,57,35,'#b3dceb','right','Mono')
   items.forEach(({symbol,period,provider,status,stocks,samples,quote,tint,market},n)=>{
    const y=76+200*n
-   bar(0,y,1120,198,market==='Crypto'?'#201c28':'#0b2338')
+   if(!glass)bar(0,y,1120,198,market==='Crypto'?'#201c28':'#0b2338')
+   else bar(0,y,1120,2,tint+'85')
    bar(0,y,9,198,tint)
    text(status,35,y+128,39,indicator(status,tint),'left','Mono')
    text(provider.toUpperCase(),35,y+174,32,'#b3dceb','left','Mono')
    if(quote){
     text(symbol,34,y+79,symbol.length>6?55:76,tint,'left','Space',264)
-    text(price(quote.price),322,y+84,86,white,'left','Space',447)
+    digits(price(quote.price),322,y+84,86,white,447)
     text(percent(quote.change)+'  '+period,325,y+143,49,quote.change<0?'#ff8797':'#75f9bc','left','Space',440)
     text(asOf(quote.time),1085,y+179,31,'#b3dceb','right','Mono')
     plot(samples,tint,805,y+26,265,99)
@@ -100,7 +124,7 @@ function draw(map,index,items,detail){
  }
  const grad=c.createLinearGradient(0,0,1120,476)
  grad.addColorStop(0,market==='Crypto'?'#2f1d25':'#0c2941');grad.addColorStop(.66,'#041223');grad.addColorStop(1,'#0c2332')
- c.fillStyle=grad;c.fillRect(0,0,1120,476)
+ if(!glass){c.fillStyle=grad;c.fillRect(0,0,1120,476)}
  for(let x=0;x<1120;x+=40)bar(x,80,1,318,'#87aac124')
  for(let y=80;y<=398;y+=40)bar(0,y,1120,1,'#87aac124')
  bar(0,0,1120,5,accent);bar(25,23,8,38,accent)
@@ -117,10 +141,10 @@ function draw(map,index,items,detail){
  if(quote){
   text(symbol+' / USD',35,154,symbol.length>6?50:70,accent,'left','Space',577)
   const value=price(quote.price)
-  text(value,30,273,value.length>11?97:121,white,'left','Space',585)
+  digits(value,29,274,value.length>11?101:128,white,585)
   text(percent(quote.change),35,364,69,quote.change<0?'#ff7088':'#6ffaba','left','Space',360)
   text(period,607,362,44,'#c7dfef','right','Mono')
-  const chart=plot(samples,accent,643,112,431,202)
+  const chart=plot(samples,light,643,112,431,202)
   if(!chart)text(!quote.open?'MARKET CLOSED':'FIRST QUOTE',858,234,43,'#b3dceb','center','Mono')
   text(chart&&provider==='Kraken'?'RECENT TRADES':chart?'RECENT SAMPLES':unit,858,370,34,accent,'center','Mono')
  }else{
@@ -146,7 +170,7 @@ function draw(map,index,items,detail){
    const badge=market==='Forex'?symbol.slice(0,3):market==='Index CFDs'?'CFD':market.endsWith('ETFs')?'ETF':market==='Commodities'?({GOLD:'Au',SILVER:'Ag',NATGASUSD:'Gas'}[symbol]||'Oil'):symbol
    text(badge,cx,cy+22,badge.length>3?48:66,accent,'center','Space',162)
   }
-  text(symbol,36,221,symbol.length>7?94:135,white,'left','Space',657)
+  digits(symbol,36,221,symbol.length>7?94:135,white,657)
   text(name,43,293,52,accent,'left','Space',657)
   text(unit,43,361,40,'#b9d4e9','left','Mono')
  }

@@ -22,7 +22,7 @@ export function rankMarkets(screens,describe){
  }
 }
 
-export function installLeaders(screens,describe,{straighten,read,showWall,connect}){
+export function installLeaders(screens,describe,{straighten,read,showWall,connect,beacons}){
  const $=id=>document.getElementById(id),dialog=$('leaders')
  const leaders=['gainers','losers','movers']
  const hints={gainers:'No gains yet',losers:'No declines yet',movers:'No price changes yet'}
@@ -60,6 +60,7 @@ export function installLeaders(screens,describe,{straighten,read,showWall,connec
   clearTimeout(timer);timer=null
   const data=rankMarkets(screens,describe)
   const first=[data.gainers[0],data.losers[0]].filter(Boolean)
+  beacons.show(first,screens.some(slots=>slots.some(q=>q.stop||q.trial)))
   updateList($('leadersNow'),first,true)
   $('leadersNow').hidden=first.length===0
   if(dialog.open){

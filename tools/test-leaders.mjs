@@ -83,6 +83,16 @@ try{
  assert.match(await find('#readSelect option:checked').innerText(),new RegExp('100.*'+liveLayout[99][1]))
  await click('#leaveRead')
  assert.equal(await find('#leadersNow button:first-child').getAttribute('data-screen'),'100')
+ // The two projections are in the walking scene, outside the dialog.
+ for(const [x,n] of [[631,100],[809,1]]){
+  await find('body.projecting').waitFor({state:'attached'})
+  await page.mouse.click(x,242)
+  await find('body.reading').waitFor({state:'attached',timeout:5000})
+  assert.equal(await find('#readSelect').inputValue(),String(n))
+  await click('#leaveRead')
+  await page.emulateMedia({reducedMotion:'reduce'})
+ }
+ console.log('PASS floating gainer and loser open matching 3D screens with normal and reduced motion')
  await page.setViewportSize({width:390,height:844})
  await click('#wallShortcut')
  await find('[data-bank="0"][aria-pressed=true]').waitFor()

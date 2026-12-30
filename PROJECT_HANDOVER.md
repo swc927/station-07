@@ -2,10 +2,11 @@
 
 ## Current state
 
-[Horizon Mission](https://swc927.github.io/station-07/) is published from the [public repository](https://github.com/swc927/station-07). The source is on `main`. The [v7.7.0 release](https://github.com/swc927/station-07/releases/tag/v7.7.0) carries the ready-to-run offline ZIP. Keep the earlier recovery points available.
+[Horizon Mission](https://swc927.github.io/station-07/) is published from the [public repository](https://github.com/swc927/station-07). The source is on `main`. The [v7.8.0 release](https://github.com/swc927/station-07/releases/tag/v7.8.0) carries the ready-to-run offline ZIP. Keep the earlier recovery points available.
 
 | Version | Branch | Recovery point |
 | --- | --- | --- |
+| Floating quotes and interactive gain and loss projections | feature/float-quotes | v7.8.0 |
 | 100 front-facing screens, full overview and 24-hour leaders | feature/market-100 | v7.7.0 |
 | Batched subscriptions and recovery for missing chart history | fix/market-batches | v7.6.1 |
 | 50 in-room displays, live and mixed presets, shared Kraken stream | feature/fifty-screens | v7.6.0 |
@@ -39,6 +40,10 @@ Horizon opens on a rebuilt version of the observatory. Raising the ceiling by 2.
 The default **To orbit** is a 617-second NASA broadcast of GOES-U. C opens chapters that cue the complete frame in Look out. R restarts either launch. Liftoff is at 0:29, side booster separation at 2:57, touchdown around 8:38 and first orbital cutoff around 8:59. G centres the recording independently of the room projection. Open **Choose view** or press O for the 14 thumbnails and optional device file. The first group contains six silent 1× recordings. The older time-lapses, Orion visualisation and four original views remain selectable. U cycles within the group. P pauses independently of music. G hides the interior for the unobstructed view. The camera and operator return to the same position on exit. T relights the room independently of the six long recordings. It still changes the footage in the two earlier city time-lapses.
 
 ## Market displays
+
+- In 7.8, `neon/float-glass.js` places the ticker canvas on a transparent child plane in front of a shader grid. Parent faces retain hit targets and wall-camera measurements. Room and wall share the same canvas. `neon/market-art.js` paints on changes, and the render loop moves just the planes. A new price on the same live symbol briefly lifts the text. Do not animate intermediate prices. Rows with TradingView widgets switch back to the original depth cutout for the entire face.
+- `neon/quote-beacons.js` projects the leading 24-hour winner and loser in the gap above the globe. It receives the existing deduplicated live rows from `neon/market-leaders.js`. The initial count comes from the screen array. The emitters have no independent feed. Moving away brings back the compact HUD. A click on a projection should open its assigned Zoom view, including when the top gainer is screen 100.
+- Run `node tools/test-leaders.mjs` for both projection targets and reduced motion. Visually compare the idle and connected entrance, first person, wall, day, night, Zoom and phone portrait. Verify a stable chart while the digits move. Check that a disconnect clears market values and that the video window, earlier rooms, and widget branding remain intact. Physical mobile performance and paid feeds require separate checks.
 
 - Horizon alone loads `neon/markets.html`. `neon/displays.js` places two parallel banks of five columns and ten rows, facing the entrance. Screen numbers run across both banks from left to right, then down. Each index in the room layout must appear exactly once. Keep the faces outside the merged housings so each has its own projection and hit target. `neon/camera.js` frames the entrance independently of Relay 09. The launch is framed to the right of the projector. Check the window, operator, desk controls and the two outer columns after camera changes.
 - Each monitor uses a compact chart and price at a distance and a detailed view up close. The Zoom control (Z) centres the camera on the selected face using its position, orientation and size. Arrow keys or the picker change the target. Back or Esc restores the original camera. This uses the room’s physical screens and leaves the operator in place. The renderer reduces glow in close-up. Projected widget layers use camera depth to keep the far bank out of the nearer chart.

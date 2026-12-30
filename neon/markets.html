@@ -213,6 +213,9 @@
 }
 </style>
 <style>
+/* The physical projections replace the compact readout at Home. Keep
+   the same buttons available to keyboard navigation and when walking. */
+body.projecting #leadersNow:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
 #leaderDock{position:fixed;top:13.8vh;left:50%;transform:translateX(-50%);width:min(24.6vw,425px);color:#e3f5ff}
 .observing #leaderDock,.noMonitors #leaderDock{display:none}
 #leaderDock nav{display:flex;justify-content:center;gap:5px}

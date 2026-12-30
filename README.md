@@ -1,8 +1,8 @@
 # Horizon Mission · Interactive observatory
 
-[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.7.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
+[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.8.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
 
-![Horizon flight deck with the Falcon Heavy launch, orbital hologram and 100 front-facing market screens](assets/flight-deck.jpg)
+![Horizon flight deck with the Falcon Heavy launch, orbital hologram and 100 floating market displays](assets/flight-deck.jpg)
 
 Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views in the observatory, or select a local MP4 or WebM. The six long videos play at their original speed. All earlier views and all four rooms remain available.
 
@@ -23,6 +23,12 @@ Horizon opens on the SpaceX Falcon Heavy launch of GOES-U. Choose from 14 views 
 6. Open **Look out → YouTube & credits** for original releases. The external links need internet access. Detailed attribution is in [CREDITS.md](CREDITS.md).
 
 The online edition loads the selected recording as you play. For a slow or metered connection, use the offline collection for repeated sessions. A desktop browser with hardware acceleration gives the best results.
+
+## Floating market displays
+
+At the entrance, the blue **100** counts the screens. Before connecting, each display shows its assigned symbol and screen number. Select **Connect all** to see prices. The room projects the largest 24-hour gain and loss above two rotating light rings. Click a floating percentage to zoom to that instrument. Use **Top movers** for the complete rankings.
+
+Prices and charts hover just in front of the illuminated grid on each Horizon display. A price change gives a single live quote a brief lift. The animation leaves the actual number unchanged. Mint marks a gain, pink a loss and amber warns of a stale quote. Turning on reduced motion on your device stills the floating text, sweeps and rotating emitters. Embedded market widgets retain their own layout and timing.
 
 ## 100 screens at a glance
 

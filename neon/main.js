@@ -239,6 +239,7 @@ function use(id){
 function route(hit){
  if(!hit)return
  const i=hit.id
+ if(hit.beacon){marketScreens.read(i-3);return}
  if(reading>=0&&i<3)return
  if(i>=3){marketScreens.open(i-3);return}
  if(i>=0&&near(hero)===i&&!hero.air){use(i);return}
