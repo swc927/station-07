@@ -1,6 +1,6 @@
 # Horizon Mission · Interactive observatory
 
-[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.0.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
+[**Play in your browser**](https://swc927.github.io/station-07/) · [Download the offline collection](https://github.com/swc927/station-07/releases/download/v7.1.0/Horizon-Mission.zip) · [View credits](CREDITS.md)
 
 ![Horizon flight deck with the Falcon Heavy launch, orbital hologram and market screens](assets/flight-deck.jpg)
 
@@ -26,12 +26,21 @@ The online edition loads the selected recording as you play. For a slow or meter
 
 ## Market screens
 
-Press **K**, choose **Markets**, or select either overhead screen in Horizon. Both start offline. Connecting one leaves the other unchanged.
+Press **K**, open **Markets**, or select a screen above the desks. Each screen can show one or two prices. Use the **Left screen** and **Right screen** tabs on a phone.
 
-- **Crypto** — choose a USD pair and press **Connect crypto**. The [Kraken ticker](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/ticker) streams trade updates and the 24-hour change. No login is needed.
-- **US stocks** — choose a preset or **Other US ticker**, enter a personal [Twelve Data key](https://twelvedata.com/register) directly in Horizon, then press **Connect stocks**. The [standard feed](https://support.twelvedata.com/en/articles/9935903-us-stock-market-data) covers selected US venues. Quotes refresh once a minute in the open session and every five minutes while closed, subject to provider limits. The percentage is the daily change. **Try one Apple quote without a key** requests one public demo snapshot.
-- Read the provider timestamp in UTC. The stock stamp is the latest quote minute. **Closed** shows the last quote. **Stale** means the latest open-market quote is over three minutes old or the last crypto trade is over 90 seconds old. Charts show up to 100 samples received during this session. Sample data is labelled separately.
-- Close the panel to keep watching. **Hide overhead screens** clears the view while feeds continue. To switch symbols, disconnect first. **Disconnect all** or changing rooms clears quotes and the stock key. Only your selected providers receive requests. The app stores no key on disk. Keep your key private and use the data for personal viewing.
+1. Choose **Crypto** or **US stocks** on either screen. Pick a symbol or choose **Other USD pair** or **Other US ticker** and type the symbol.
+2. Choose a source for stocks and enter your own data key. Press **Connect** for that ticker. Each feed starts offline.
+3. Choose **+ Add ticker** to split a screen. Both rows can use the same market or different markets. For example, put BTC and ETH on the left, then NVDA and SOL on the right. Select a ticker button to edit its row. Changing the symbol stops only that row. Press **Connect** again for its replacement.
+
+| Source | Access and price timing | Percentage change |
+| --- | --- | --- |
+| [Kraken](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/ticker) | Live trades for supported USD pairs, no key needed | Last 24 hours |
+| [Massive](https://massive.com/docs/websocket/stocks/trades) | Live US trades with your own [real-time stock data plan](https://massive.com/pricing). **Waiting** means no new trade has arrived. | Since the first trade received on that row |
+| [Twelve Data](https://twelvedata.com/register) | US quotes every minute while open and every five minutes while closed. [Venue coverage](https://support.twelvedata.com/en/articles/9935903-us-stock-market-data), delays and quotas depend on the plan. The Apple sample makes one demo request. | Since the previous close |
+
+Read the UTC time on each row. **Closed** shows a last quote. **Stale** marks trades over 90 seconds old and open-session minute quotes over three minutes old. The chart uses up to 100 samples from your connection. **Sample** is separate from a live feed.
+
+Closing the panel or hiding the screens keeps feeds running. An empty key field can reuse an active key for the same provider. Keys stay in memory only. **Disconnect all** or leaving Horizon clears keys and quotes. Use data for [personal viewing](https://support.twelvedata.com/en/articles/18932660-how-you-can-use-the-data). No account is needed for the room itself.
 
 ## Window choices
 
@@ -65,7 +74,7 @@ These are recordings. Each plays forward at 1× and restarts at its end. The two
 
 On touchscreens, push the left stick to its edge to run, tap the chevrons to jump, drag to look and pinch to zoom. In Station 07, select Room for the movement stick.
 
-The 128-band spectrum reads the music playing in the room. While paused, a test signal drives the display. The tracking, radio, terrain, specimen and scan readings are simulated. There is no microphone or live data connection.
+The 128-band spectrum reads the music playing in the room. While paused, a test signal drives the display. The tracking, radio, terrain, specimen and scan readings are simulated. These instruments use no microphone or market data.
 
 ## Build and verify
 
@@ -79,7 +88,7 @@ npm run film
 
 For a static website, run `npm run build:web` and serve `dist/site/` over HTTP with byte ranges enabled for MP4 files. To check the live website, run `node tools/test-site.mjs`. You can pass a local server URL as its first argument.
 
-The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Run `node tools/test-online.mjs` separately to check both public providers with a BTC stream and an Apple test request. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
+The tests build `dist/Horizon-Mission/` and check the folder offline in Chrome. Run `npm run build` for the app alone. The optional film command still exports the earlier short-clip reel, `dist/Horizon-Motion.mp4`, a 90-second cinematic preview of Horizon at 1920 × 1080 and 24 fps. Run `node tools/test-online.mjs` separately for real Kraken BTC and ETH trades and a Twelve Data demo Apple quote. It accepts a site URL as an optional argument. The offline suite uses simulated provider responses, including Massive trade messages. The standalone flight film uses room captures and the full-speed broadcast, with the original Night Relay score.
 
 ## Artwork, music and credits
 

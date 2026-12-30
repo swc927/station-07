@@ -114,7 +114,7 @@ export function startFeed(kind, symbol, suppliedKey, onQuote, onStatus) {
   }
 
   if (!stocks && kind !== 'crypto') fail('Unsupported market.')
-  else if (!/^[A-Z][A-Z0-9]{0,11}(?:[.-][A-Z])?$/.test(ticker)) fail('Invalid ticker.')
+  else if (!(stocks ? /^[A-Z]{1,6}(?:[.-][A-Z])?$/ : /^[A-Z0-9]{1,12}$/).test(ticker)) fail('Invalid ticker.')
   else if (stocks && !key) fail('Enter your Twelve Data key.')
   else {
     document.addEventListener('visibilitychange', resume)

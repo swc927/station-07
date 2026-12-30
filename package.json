@@ -1,13 +1,13 @@
 {
   "name": "horizon-mission",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "build:web": "node build.mjs --web",
     "film": "node tools/export.mjs",
-    "test": "npm run build && node tools/test-feeds.mjs && node tools/test.mjs"
+    "test": "npm run build && node tools/test-feeds.mjs && node tools/test-stream.mjs && node tools/test-pickers.mjs && node tools/test.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "6.0.0",

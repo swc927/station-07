@@ -2,64 +2,101 @@
 #roomTools #marketButton{background:#071421ed;border:1px solid #8fd9ff57;border-radius:6px;color:#baf5ff}
 #roomTools #marketButton:hover{background:#17384b}
 #roomTools #marketButton[data-active=true] svg{color:#71fdba;filter:drop-shadow(0 0 3px #24fa9155)}
-#markets{background:linear-gradient(130deg,#102738,#061321 65%);width:960px;padding:23px;border-radius:15px;scrollbar-color:#3c647e #081522}
+#markets{background:linear-gradient(130deg,#102738,#061321 65%);width:984px;padding:18px 22px;border-radius:15px;scrollbar-color:#3c647e #081522}
 #markets h2{font-size:26px;color:white}
-#markets .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
-#markets article{border:1px solid #8ad9ff32;overflow:hidden;border-radius:9px;background:#091826;min-width:0;display:flex;flex-direction:column}
+#markets .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+#markets article{--tint:#76f1ff;border:1px solid #8ad9ff32;border-radius:9px;background:#091826;min-width:0}
+#markets article[data-market=crypto]{--tint:#ffc071}
 #markets article[data-selected=true]{border-color:#80edff9c}
-#markets article canvas{width:100%;display:block;order:-1}
-#markets .fields{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
-#markets input,#markets select{background:#10263b;color:white;border:1px solid #77b2d651;border-radius:6px;padding:9px;font:15px Space,system-ui;width:100%;margin-top:6px}
-#markets .ticker{display:grid;grid-template-columns:1fr 1.05fr;align-items:end;gap:14px}
-#markets label{color:#b6d6e4;font-size:13px}
-#markets p,#markets output{font:14px/1.5 Space,system-ui;color:#a9c5d5;margin:0}
-#markets output{color:#d9f6fd;display:block;min-height:42px}
-#markets [data-state="error"],#markets [data-state="retrying"]{color:#ffb680}
-#markets .stockKey a{float:right}
+#markets article canvas{width:100%;display:block;border-radius:8px 8px 0 0}
+#markets .fields{padding:12px 15px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#markets input,#markets select{background:#10263b;color:white;border:1px solid #77b2d651;border-radius:6px;padding:9px;font:14px Space,system-ui;min-width:0;width:100%;height:40px;cursor:pointer}
+#markets input{cursor:text;user-select:text}
+#markets .ticker,#markets .stockFields{display:grid;gap:10px;grid-template-columns:1fr 1fr;align-items:end}
+#markets .stockFields{align-items:center}
+#markets .slots,#markets .kinds,#markets .switchScreens{display:flex;align-items:center;gap:4px}
+#markets .slots{border-bottom:1px solid #87bcd933;padding-bottom:8px}
+#markets .slots button,#markets .switchScreens button{font-size:14px;min-height:34px;padding:0 11px;border-radius:5px;color:#b6d0df}
+#markets .slots button[aria-pressed=true],#markets .switchScreens button[aria-pressed=true]{background:#1a3246;color:#fff}
+#markets .slots [data-slot]{min-width:0}
+#markets .slots [data-slot] span{overflow:hidden;text-overflow:ellipsis}
+#markets .slots [data-slot]:before{content:"";border-radius:50%;background:#7990a0;height:7px;width:7px;flex-shrink:0}
+#markets .slots [data-mode=LIVE]:before,#markets .slots [data-mode=OPEN]:before{background:#71fdba}
+#markets .slots [data-mode=STALE]:before,#markets .slots [data-state=error]:before,#markets .slots [data-state=retrying]:before{background:#ff826f}
+#markets .slots .addTicker,#markets .slots .removeTicker{margin-left:auto;color:#91e2f5}
+#markets .slots .removeTicker{font-size:21px;width:34px;padding:0}
+#markets .kinds{border:1px solid #77b2d651;background:#071221;border-radius:6px;padding:3px}
+#markets .kinds button{height:32px;font-size:14px;color:#b6d0df;flex:1}
+#markets .kinds [aria-pressed=true]{color:var(--tint);background:#1a3246;border-radius:4px}
+#markets output{display:block;font:14px/1.4 Space,system-ui;color:#bcd4e2;overflow-wrap:anywhere}
+#markets output[data-state=error],#markets output[data-state=retrying]{color:#ffb680}
 #markets a,#markets .preview{color:#8ceafb;text-underline-offset:3px}
-#markets .preview{text-decoration:underline;font-size:13px;align-self:flex-start}
-#markets .connect{background:#76f1ff;color:#051e2a;border-radius:6px;height:40px}
-#markets #crypto .connect[data-running=false]{background:#ffc071}
+#markets .links{display:flex;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;font-size:13px}
+#markets .preview{text-decoration:underline}
+#markets .connect{background:var(--tint);color:#051e2a;border-radius:6px;height:40px}
 #markets .connect:hover{filter:brightness(1.12)}
 #markets .connect[data-running=true]{background:#3a1e30;color:#ffafc0;border:1px solid #ff789561}
-#markets .options{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}
+#markets .options{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
 #markets .options button{border:1px solid #77b2d651;background:#10263b;border-radius:6px;padding:7px 10px;font-size:13px}
-#markets .options button:hover{background:#17384b}
+#markets .options button:hover,#markets .slots button:hover,#markets .kinds button:hover{background:#17384b}
 #markets .options button[aria-pressed=true]{color:#85ffcb}
-#markets p.privacy{margin-top:13px;font-size:13px}
+#markets p.privacy{font:13px/1.5 Space,system-ui;color:#9ebacc;margin:10px 0 0}
 #markets select:focus-visible{outline:2px solid #ffdc89}
+#markets .switchScreens{display:none}
 @media(max-width:790px) and (min-width:631px),(max-width:385px){#marketButton span{display:none}}
-@media(max-width:700px){
- #markets{padding:13px}#markets .panels{grid-template-columns:1fr;gap:12px;margin:12px 0}
- #markets .fields{padding:12px;gap:8px}#markets output{min-height:0}#markets .row{gap:5px}
- #markets h2{font-size:21px}#markets p,#markets output{font-size:13px}
+@media(max-width:810px){
+ #markets{padding:12px;width:495px}#markets .panels{grid-template-columns:1fr;margin:8px 0 12px}
+ #markets .fields{padding:10px;gap:9px}#markets .row{gap:5px}
+ #markets h2{font-size:21px}#markets output{font-size:13px}
+ #markets .switchScreens{display:flex;margin-top:7px}
+ #markets .switchScreens button{flex:1}
+ #markets article:not([data-selected=true]){display:none}
+ #markets .ticker,#markets .stockFields{grid-template-columns:1fr;gap:8px}
+ #markets .slots button{padding:0 6px;font-size:13px}
+ #markets .kinds button{height:34px}
+ #markets input,#markets select{font-size:16px}
+ #markets .options{gap:6px}#markets .options button{padding:8px 7px}
 }
 </style>
 <button id="marketButton" title="Markets (K)" aria-label="Markets" aria-haspopup="dialog" aria-controls="markets">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 19V5M3 19h18M6 14l5-5 4 3 6-8m-5 0h5v5"/></svg><span>Markets</span></button>
 <dialog id="markets" aria-labelledby="marketTitle">
 <div class="row"><h2 id="marketTitle">Market screens</h2><button class="disc" data-glyph="close" aria-label="Close"></button></div>
+<div class="switchScreens" role="group" aria-label="Screen to edit">
+<button aria-controls="leftScreen">Left screen</button><button aria-controls="rightScreen">Right screen</button>
+</div>
 <div class="panels">
-<article id="crypto" aria-label="Crypto">
-<div class="fields">
-<div class="ticker"><label>Crypto · USD<select aria-label="Crypto pair"></select></label><button class="connect">Connect crypto</button></div>
-<output role="status"></output>
-<p>Kraken streams trades as they happen. The percentage compares the price with 24 hours ago. No account needed.</p>
-</div></article>
-<article id="stocks" aria-label="US stocks">
-<div class="fields">
-<div class="ticker"><label>US stock · USD<select aria-label="US stock"></select></label><button class="connect">Connect stocks</button></div>
-<label id="customLabel" hidden>US ticker symbol<input id="customTicker" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" placeholder="e.g. INTC"></label>
-<label class="stockKey">Twelve Data API key <a href="https://twelvedata.com/register" target="_blank" rel="noopener noreferrer">Get a key ↗</a>
-<input id="stockKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="For this session only"></label>
-<output role="status"></output>
-<button class="preview">Try one Apple quote without a key</button>
-<p>Refreshes every minute while open and every five minutes while closed. The standard feed covers a subset of US trades. Daily change is relative to the previous close.</p>
-</div></article>
+<article id="leftScreen" aria-label="Left screen"></article>
+<article id="rightScreen" aria-label="Right screen"></article>
 </div>
 <div class="options">
 <button id="showPanels" aria-pressed="true">Hide overhead screens</button>
 <button id="endFeeds" hidden>Disconnect all</button>
 </div>
-<p class="privacy">Each connection sends the selected symbol to its provider. Your stock key goes directly to Twelve Data and stays in memory only. Closing this panel keeps feeds running. Disconnect or leave Horizon to clear the data and key. Quotes are for private viewing and may be delayed.</p>
+<p class="privacy">Connect sends only the selected ticker and any required key to its provider. A connected key can be reused with the same provider. Keys stay in memory. Close this panel to keep watching. Disconnect all or leave Horizon to clear quotes and keys. For personal viewing. Prices may be delayed.</p>
 </dialog>
+<template id="tickerControls">
+<div class="fields">
+<div class="slots" role="group" aria-label="Ticker to edit">
+<button data-slot="0"><span></span></button><button data-slot="1" hidden><span></span></button>
+<button class="addTicker">＋ Add ticker</button><button class="removeTicker" aria-label="Remove second ticker" title="Remove second ticker" hidden>×</button>
+</div>
+<div class="ticker">
+<div class="kinds" role="group" aria-label="Market"><button data-kind="crypto">Crypto</button><button data-kind="stocks">US stocks</button></div>
+<select class="symbol" aria-label="Ticker"></select>
+</div>
+<input class="custom" aria-label="Custom ticker" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" hidden>
+<div class="stockFields" hidden>
+<select class="provider" aria-label="Stock price source">
+<option value="twelve">Twelve Data · 1 min</option><option value="massive">Massive · Live trades</option>
+</select>
+<input class="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+</div>
+<output role="status"></output>
+<button class="connect"></button>
+<div class="links" hidden>
+<a target="_blank" rel="noopener noreferrer">Get a key ↗</a>
+<button class="preview">Try one Apple quote without a key</button>
+</div>
+</div>
+</template>

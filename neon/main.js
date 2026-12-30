@@ -292,7 +292,7 @@ world.onpointermove=e=>{
   tip.hidden=!result||result.id<0
   world.style.cursor=tip.hidden?'':'pointer'
   if(!tip.hidden){
-   tip.textContent=sites[result.id]?.label??(result.id===3?'Crypto screen':'US stock screen')
+   tip.textContent=sites[result.id]?.label??(result.id===3?'Left market screen':'Right market screen')
    tip.style.left=clamp(e.clientX+17,12,innerWidth-192)+'px'
    tip.style.top=Math.max(12,e.clientY-32)+'px'
   }

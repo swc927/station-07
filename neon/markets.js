@@ -1,114 +1,233 @@
 import {startFeed} from './feeds.js'
+import {startStockStream} from './stock-stream.js'
 import {paint,price,percent,asOf} from './market-art.js'
 
 const choices={
- crypto:{BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',DOGE:'Dogecoin',ADA:'Cardano',LTC:'Litecoin'},
- stocks:{AAPL:'Apple',NVDA:'Nvidia',MSFT:'Microsoft',TSLA:'Tesla',GOOGL:'Alphabet',AMZN:'Amazon',META:'Meta',AMD:'AMD',PLTR:'Palantir',NFLX:'Netflix',AVGO:'Broadcom',COIN:'Coinbase'}
+ crypto:{BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',DOGE:'Dogecoin',ADA:'Cardano',LTC:'Litecoin',AVAX:'Avalanche',LINK:'Chainlink',DOT:'Polkadot',XLM:'Stellar',SUI:'Sui',BCH:'Bitcoin Cash',SHIB:'Shiba Inu',PEPE:'Pepe',UNI:'Uniswap',AAVE:'Aave',ATOM:'Cosmos',NEAR:'NEAR Protocol'},
+ stocks:{AAPL:'Apple',NVDA:'Nvidia',MSFT:'Microsoft',TSLA:'Tesla',GOOGL:'Alphabet',AMZN:'Amazon',META:'Meta',AMD:'AMD',PLTR:'Palantir',NFLX:'Netflix',AVGO:'Broadcom',COIN:'Coinbase',INTC:'Intel',JPM:'JPMorgan Chase',V:'Visa',COST:'Costco',WMT:'Walmart',DIS:'Disney',KO:'Coca-Cola',SPY:'S&P 500 ETF',QQQ:'Nasdaq 100 ETF'}
 }
+const providers={twelve:'Twelve Data',massive:'Massive',kraken:'Kraken'}
 const $=id=>document.getElementById(id)
+const symbolOf=q=>q.symbol==='custom'?q.typed.trim().toUpperCase():q.symbol
+const source=q=>q.kind==='crypto'?'kraken':q.provider
+const staleAfter=q=>source(q)==='twelve'?180000:90000
+const fresh=(kind,symbol)=>({kind,symbol,typed:'',provider:'twelve',status:'off',samples:[]})
+function view(q){
+ const {kind,quote,samples,trial,status}=q,stocks=kind==='stocks',symbol=symbolOf(q)
+ const feed=source(q),stream=feed==='massive'
+ const mode=status==='quote'?
+  trial?'SAMPLE':!quote.open?'CLOSED':Date.now()-quote.time>=staleAfter(q)?'STALE':stream||!stocks?'LIVE':'OPEN':
+  {off:'OFFLINE',connecting:'LINKING',waiting:'WAITING',error:'ERROR',retrying:'RETRYING'}[status]
+ const period=stream?'SESSION':stocks?'DAY':'24H'
+ const name=choices[kind][symbol]||(stocks?'US stock':'Crypto')
+ return {name,symbol:symbol||'TICKER',period,provider:providers[feed],status:mode,quote,samples,stocks}
+}
+
 export function installMarkets({maps,root},straighten){
- const dialog=$('markets'),button=$('marketButton'),key=$('stockKey'),clear=$('endFeeds')
+ const dialog=$('markets'),button=$('marketButton'),clear=$('endFeeds')
+ const panels=[...dialog.querySelectorAll('article')],switches=[...dialog.querySelectorAll('.switchScreens button')]
  $('roomTools').append(button)
- const channels=[]
+ const screens=[[fresh('crypto','BTC')],[fresh('stocks','AAPL')]]
+ const editors=[]
+ // Only an active connection can lend its credential to another ticker on the same provider.
+ const activeKey=q=>screens.flat().find(t=>t.stop&&t.key&&source(t)===source(q))?.key
  function indicators(){
-  const active=channels.some(q=>q.running())
-  clear.hidden=!active&&!channels.some(q=>q.hasData())
+  const active=screens.flat().some(q=>q.stop)
+  clear.hidden=!active&&!screens.flat().some(q=>q.quote)
   button.dataset.active=active
+  editors.forEach(editor=>editor.keyHint())
  }
- for(const [i,kind] of ['crypto','stocks'].entries()){
-  const panel=$(kind),select=panel.querySelector('select'),toggle=panel.querySelector('.connect')
-  const output=panel.querySelector('output'),preview=panel.querySelector('.preview')
-  const stocks=kind==='stocks',unit=stocks?'USD  /  DAY':'USD  /  24H',label=toggle.textContent
-  const map=maps[i]
-  const names=choices[kind],custom=$('customTicker')
-  for(const [s,n] of Object.entries(names))select.add(new Option(s+' · '+n,s))
-  if(stocks)select.add(new Option('Other US ticker…','custom'))
+ function reset(q){
+  q.stop?.()
+  clearTimeout(q.expiry)
+  clearTimeout(q.redraw)
+  Object.assign(q,{redraw:null,quote:null,samples:[],stop:null,trial:false,key:'',detail:'',status:'off'})
+ }
+ function selectPanel(index){
+  panels.forEach((panel,i)=>{
+   panel.dataset.selected=i===index
+   switches[i].setAttribute('aria-pressed',i===index)
+  })
+ }
+ for(const [i,panel] of panels.entries()){
+  const slots=screens[i],map=maps[i]
   const display=map.image
-  display.setAttribute('aria-hidden','true');panel.prepend(display)
-  let stop=null,quote=null,samples=[],status,detail,expiry,trial=false
+  display.setAttribute('aria-hidden','true')
+  panel.append(display,$('tickerControls').content.cloneNode(true))
+  const find=s=>panel.querySelector(s)
+  const select=find('.symbol'),custom=find('.custom'),key=find('.key'),provider=find('.provider')
+  const output=find('output'),toggle=find('.connect'),preview=find('.preview')
+  const stockFields=find('.stockFields'),links=find('.links'),add=find('.addTicker'),remove=find('.removeTicker')
+  const tabs=[...panel.querySelectorAll('[data-slot]')],kinds=[...panel.querySelectorAll('[data-kind]')]
+  let current=slots[0]
+  function keyHint(){
+   key.placeholder=activeKey(current)?'Use connected key':'Personal API key'
+  }
   function render(){
-   const other=select.value==='custom'
-   const symbol=other?custom.value.trim().toUpperCase()||'USD':select.value
-   const mode=status==='quote'?
-    trial?'SAMPLE':!quote.open?'CLOSED':Date.now()-quote.time>(stocks?180000:90000)?'STALE':stocks?'OPEN':'LIVE':
-    {off:'OFFLINE',connecting:'LINKING',error:'ERROR',retrying:'RETRYING'}[status]
-   const description=quote?symbol+'  '+price(quote.price)+'  '+percent(quote.change)+'  ·  '+asOf(quote.time):''
-   output.dataset.state=status
-   output.textContent=detail+(description?' '+description:'')
-   output.setAttribute('aria-label',mode+' '+output.textContent)
-   paint(map,{name:other?'US stock':names[symbol],symbol,unit,status:mode,quote,samples,stocks})
-   toggle.textContent=stop?'Disconnect':label
-   toggle.dataset.running=!!stop
-   select.disabled=!!stop
-   if(stocks){
-    $('customLabel').hidden=!other||!!stop
-    panel.querySelector('.stockKey').hidden=preview.hidden=!!stop
-    preview.textContent=trial?'Clear sample':'Try one Apple quote without a key'
+   const q=current,feed=source(q),stocks=q.kind==='stocks'
+   const rows=slots.map(view),info=rows[slots.indexOf(q)]
+   const providerName=providers[feed],running=!!q.stop
+   for(const [n,t] of slots.entries()){
+    const label=symbolOf(t)||'Custom'
+    const tab=tabs[n]
+    if(tab.textContent!==label)tab.firstElementChild.textContent=label
+    tab.dataset.state=t.status
+    tab.dataset.mode=rows[n].status
+    tab.title=label+' · '+rows[n].status
    }
+   paint(map,i,rows)
+   toggle.textContent=running?'Disconnect':q.trial?'Clear sample':'Connect '+(symbolOf(q)||'ticker')
+   toggle.dataset.running=running
+   stockFields.hidden=links.hidden=!stocks||running||q.trial
+   preview.hidden=feed!=='twelve'
+   const hints={
+    kraken:'Live Kraken trades in USD. Change over 24 hours. No key needed.',
+    twelve:'US quotes every minute when open, every 5 minutes when closed. Selected venues. Daily change.',
+    massive:'Live US trades require a real-time Massive plan. Change since the first trade you receive.'
+   }
+   const detail=q.detail||hints[feed]
+   const description=q.quote?' '+info.symbol+'  '+price(q.quote.price)+'  '+percent(q.quote.change)+'  ·  '+asOf(q.quote.time):''
+   output.dataset.state=q.status
+   output.textContent=(info.status==='STALE'?'Stale quote. ':detail)+description
+   output.setAttribute('aria-label',info.status+' '+output.textContent)
+   key.setAttribute('aria-label',providerName+' API key')
+  }
+  function edit(q){
+   current=q
+   key.value=''
+   panel.dataset.market=q.kind
+   kinds.forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===q.kind))
+   tabs.forEach((b,n)=>{
+    b.hidden=!slots[n]
+    b.setAttribute('aria-pressed',slots[n]===q)
+   })
+   add.hidden=slots.length===2
+   remove.hidden=!add.hidden
+   select.replaceChildren()
+   for(const [s,name] of Object.entries(choices[q.kind]))select.add(new Option(s+' · '+name,s))
+   select.add(new Option(q.kind==='stocks'?'Other US ticker…':'Other USD pair…','custom'))
+   select.value=q.symbol
+   custom.value=q.typed
+   custom.hidden=q.symbol!=='custom'
+   custom.placeholder=q.kind==='stocks'?'US ticker, e.g. IBM':'Kraken symbol, e.g. ALGO'
+   provider.value=q.provider
+   find('.links a').textContent=q.provider==='massive'?'Massive plans ↗':'Get a Twelve Data key ↗'
+   find('.links a').href=q.provider==='massive'?'https://massive.com/stocks':'https://twelvedata.com/register'
+   render()
    indicators()
   }
-  function disconnect(){
-   stop?.();stop=null;quote=null;samples=[];trial=false;clearTimeout(expiry)
-   if(stocks)key.value=''
-   status='off';detail=stocks?'Choose a stock and enter your key, or try a single AAPL sample.':'Choose a pair and connect to start the live chart.'
-   render()
+  function change(patch){
+   reset(current)
+   Object.assign(current,patch)
+   edit(current)
   }
-  function connect(sample){
-   const value=stocks?key.value.trim():''
-   const ticker=select.value==='custom'?custom.value.trim().toUpperCase():select.value
-   if(stocks&&!sample&&!/^[A-Z]{1,6}(?:[.-][A-Z])?$/.test(ticker)){
-    custom.focus();detail='Enter a US ticker such as INTC.';render();return
+  function connect(sample=false){
+   const q=current,stocks=q.kind==='stocks',symbol=sample?'AAPL':symbolOf(q)
+   const valid=stocks?/^[A-Z]{1,6}(?:[.-][A-Z])?$/:/^[A-Z0-9]{1,12}$/
+   if(!valid.test(symbol)){
+    q.detail=stocks?'Enter a US ticker such as IBM.':'Enter a Kraken symbol such as ALGO, without /USD.'
+    custom.focus();render();return
    }
-   if(stocks&&!sample&&!value){key.focus();detail='Enter your Twelve Data key to connect.';render();return}
-   disconnect()
-   trial=sample
-   if(sample)select.value='AAPL'
+   const value=stocks&&!sample?key.value.trim()||activeKey(q):''
+   if(source(q)==='twelve'&&value==='demo'){
+    key.value=''
+    if(symbol==='AAPL')return connect(true)
+    q.detail='The public sample is for AAPL only. Enter a personal key for other stocks.'
+    key.focus();render();return
+   }
+   if(stocks&&!sample&&!value){
+    q.detail='Enter your '+providers[source(q)]+' API key to connect.'
+    key.focus();render();return
+   }
+   reset(q)
+   key.value=''
+   if(sample){q.symbol=select.value='AAPL';q.typed=custom.value='';custom.hidden=true}
+   q.trial=sample
+   q.key=value
    function onStatus(state,reason){
-    status=state;detail=reason
-    if(trial&&state==='retrying'){stop?.();status='error';detail='Apple sample unavailable. Try again later.'}
-    if(status==='error'){stop=null;trial=false;quote=null;samples=[];clearTimeout(expiry)}
+    if(sample&&state==='retrying'){state='error';reason='Apple sample unavailable. Try again later.'}
+    if(state==='error')reset(q)
+    q.status=state;q.detail=reason
+    render();indicators()
+   }
+   // Keep every chart sample, but limit texture uploads during bursts of trades.
+   let nextPaint=0
+   function redraw(){
+    q.redraw=null
+    nextPaint=performance.now()+150
     render()
    }
-   function onQuote(q){
-    if(quote&&q.time<quote.time)return
-    if(quote&&q.time===quote.time)samples.pop()
-    samples.push(q);if(samples.length>100)samples.shift()
-    quote=q;status='quote'
-    detail=trial?(q.open?'Sample · market open.':'Sample · market closed.'):!q.open?'Market closed. Last quote.':stocks?'US market open.':'Kraken trade.'
-    if(trial){stop?.();stop=null}
-    clearTimeout(expiry)
-    if(!trial&&q.open)expiry=setTimeout(render,Math.max(1,q.time+(stocks?180001:90001)-Date.now()))
-    render()
+   function onQuote(quote){
+    if(q.quote&&quote.time<q.quote.time)return
+    if(quote.time===q.quote?.time)q.samples.pop()
+    q.samples.push(quote);if(q.samples.length>100)q.samples.shift()
+    q.quote=quote;q.status='quote'
+    q.detail=sample?(quote.open?'Sample · market open.':'Sample · market closed.'):
+     !quote.open?'Market closed. Last quote.':!stocks?'Kraken trade.':q.provider==='massive'?'Trade · session change.':'US market open. Minute quote.'
+    if(sample){q.stop?.();q.stop=null}
+    clearTimeout(q.expiry)
+    if(!sample&&quote.open)q.expiry=setTimeout(render,Math.max(1,quote.time+staleAfter(q)-Date.now()+1))
+    if(!q.redraw){
+     const delay=nextPaint-performance.now()
+     if(delay<=0)redraw()
+     else q.redraw=setTimeout(redraw,delay)
+    }
+    if(sample)indicators()
    }
-   // Twelve Data's documented public demo selector is restricted here to one AAPL request.
-   const cancel=startFeed(kind,sample?'AAPL':ticker,sample?'demo':value,onQuote,onStatus)
-   if(status!=='error')stop=cancel
-   render()
+   const stop=source(q)==='massive'?startStockStream(symbol,value,onQuote,onStatus):
+    startFeed(q.kind,symbol,sample?'demo':value,onQuote,onStatus)
+   if(q.status!=='error')q.stop=stop
+   render();indicators()
   }
-  toggle.onclick=()=>stop?disconnect():connect(false)
-  select.onchange=disconnect
-  if(stocks){
-   custom.oninput=render
-   preview.onclick=()=>trial?disconnect():connect(true)
-   key.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();connect(false)}}
+  kinds.forEach(b=>b.onclick=()=>{
+   const kind=b.dataset.kind
+   if(kind===current.kind)return
+   const [first,next]=kind==='stocks'?['AAPL','NVDA']:['BTC','ETH']
+   change(fresh(kind,slots.some(t=>symbolOf(t)===first)?next:first))
+  })
+  tabs.forEach((b,n)=>b.onclick=()=>edit(slots[n]))
+  add.onclick=()=>{
+   const second=current.kind==='crypto'?fresh('stocks','AAPL'):fresh('crypto','BTC')
+   slots.push(second);edit(second);tabs[1].focus()
   }
-  channels.push({disconnect,panel,running:()=>!!stop,hasData:()=>!!quote})
-  disconnect()
+  remove.onclick=()=>{reset(slots.pop());edit(slots[0]);tabs[0].focus()}
+  select.onchange=()=>{
+   change({symbol:select.value,typed:''})
+   if(!custom.hidden)custom.focus()
+  }
+  provider.onchange=()=>change({provider:provider.value})
+  custom.oninput=()=>{
+   reset(current);current.typed=custom.value
+   render();indicators()
+  }
+  toggle.onclick=()=>current.stop||current.trial?change({}):connect()
+  preview.onclick=()=>connect(true)
+  for(const input of [key,custom])input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
+  panel.onfocusin=()=>selectPanel(i)
+  switches[i].onclick=()=>selectPanel(i)
+  editors.push({keyHint,render,key})
+  edit(current)
  }
- function open(index){
+ function open(index=0){
   straighten()
-  channels.forEach(({panel},i)=>panel.dataset.selected=index===i)
+  selectPanel(index)
   dialog.showModal();dialog.scrollTop=0
-  if(index===1&&innerWidth<=700)dialog.scrollTop=channels[1].panel.offsetTop-8
  }
  button.onclick=()=>open()
- clear.onclick=()=>channels.forEach(c=>c.disconnect())
+ function clearKeys(){editors.forEach(e=>e.key.value='')}
+ function disconnectAll(){
+  screens.flat().forEach(reset)
+  clearKeys()
+  editors.forEach(e=>e.render())
+  indicators()
+ }
+ clear.onclick=disconnectAll
  $('showPanels').onclick=e=>{
   root.visible=!root.visible
   e.currentTarget.setAttribute('aria-pressed',root.visible)
   e.currentTarget.textContent=(root.visible?'Hide':'Show')+' overhead screens'
  }
- dialog.addEventListener('close',()=>key.value='')
- addEventListener('pagehide',()=>clear.click())
+ dialog.addEventListener('close',clearKeys)
+ addEventListener('pagehide',disconnectAll)
  return open
 }
