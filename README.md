@@ -28,6 +28,8 @@ The online edition loads the selected recording as you play. For a slow or meter
 
 Click or tap any of the 100 market screens in the room or on the wall. A large chart floats in front of you. Select **Connect** for that instrument, or use **Connect all** in the room first. Opening an offline screen leaves its feed off. **I** opens the selected screen. In Zoom, choose **Chart**.
 
+On a phone, tap a screen once to open it. Tap outside the chart to dismiss it. The online player includes a fix for taps near the edges of the wall. If the v7.9.0 offline copy closes the chart immediately, use **Zoom** then **Chart**.
+
 - Move the pointer or drag across the chart to read a price and its UTC timestamp. Toggle **EMA 9** or **SMA 20** to compare the exponential and simple moving averages with the price. The gauge shows **RSI 14**, the relative strength index. Indicators appear after 9, 20 and 15 separate readings respectively.
 - Each point represents one price observation. The horizontal spacing counts readings, which can arrive at irregular times. The chart uses up to 100 observations. Its change covers the displayed readings. The large percentage beside the price uses the period printed below it. Check the source, time and stale status.
 - Connected public stock screens use TradingView’s [Advanced Chart](https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/) and [Technical Analysis](https://www.tradingview.com/widget-docs/widgets/symbol-details/technical-analysis/) widgets. Select the interval in each widget. US stock and ETF data can be delayed. Availability varies by exchange.

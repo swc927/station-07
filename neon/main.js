@@ -410,6 +410,11 @@ world.onpointerup=e=>{
  if(body.classList.contains('clear')){clearHud(false);return}
  if(!lens||watching)route(scene.pick(e.clientX,e.clientY))
 }
+// A touch pick opens the lens on pointerup. Suppress the same tap's follow-up
+// click so it cannot dismiss the new backdrop or activate a feed button.
+world.addEventListener('touchend',event=>{
+ if($('marketLens').open)event.preventDefault()
+},{passive:false})
 world.onpointerleave=()=>$('tooltip').hidden=true
 world.onpointercancel=e=>active.delete(e.pointerId)
 const pad=$('pad')
